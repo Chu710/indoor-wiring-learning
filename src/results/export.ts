@@ -1,4 +1,4 @@
-import type { PracticeRecord } from '../practical/session';
+import { practiceDurationSeconds, type PracticeRecord } from '../practical/session';
 import type { ExamResult } from '../theory/exam';
 import type { TheoryResult } from '../theory/records';
 
@@ -54,7 +54,7 @@ export function createResultsCsv({ theory, exams, practical }: ResultsExportData
 
   practical.forEach((record) => rows.push([
     '術科', practicalNames[record.questionId], completedAtLabel(record.completedAt),
-    '', '', '完成', durationLabel(record.startedAt, record.completedAt),
+    '', '', '完成', durationLabel(0, practiceDurationSeconds(record) * 1000),
     record.checkCount,
     record.errorCounts.danger + record.errorCounts.structure + record.errorCounts.function,
     record.hintCount,

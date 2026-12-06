@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
 import type { MotorAction } from '../b11/simulate';
 import { getPracticalQuestion } from '../practical/questions';
@@ -43,7 +43,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const [answerVisible, setAnswerVisible] = useState(false);
   const [simulation, setSimulation] = useState(() => initialPracticalSimulation(baseQuestion));
   const [startedAt, setStartedAt] = useState(restored?.startedAt ?? Date.now());
-  const [now, setNow] = useState(Date.now());
+  const [elapsed, setElapsed] = useState(restored?.elapsedSeconds ?? 0);
   const [checkCount, setCheckCount] = useState(restored?.checkCount ?? 0);
   const [errorCounts, setErrorCounts] = useState(restored?.errorCounts ?? emptyErrors);
   const [hintCount, setHintCount] = useState(restored?.hintCount ?? 0);
@@ -55,15 +55,18 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const segment = question.segments[segmentIndex];
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    if (completed) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setElapsed((seconds) => seconds + 1);
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [completed]);
 
   useEffect(() => {
     if (completed) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
-    if (!storage || !saveQuestionDraft(storage, { questionId, startedAt, wires, positions, checkCount, errorCounts, hintCount })) setStorageWarning(true);
-  }, [question, startedAt, wires, checkCount, errorCounts, hintCount, completed, questionId, storage]);
+    if (!storage || !saveQuestionDraft(storage, { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, hintCount })) setStorageWarning(true);
+  }, [question, startedAt, elapsed, wires, checkCount, errorCounts, hintCount, completed, questionId, storage]);
 
   useEffect(() => {
     if (completed || !checked || diagnostics.length) return;
@@ -74,14 +77,13 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
         : ['forward', 'stop', 'reverse', 'interlock', 'trip'];
     if (!required.every((action) => simulation.state.tested.includes(action as never))) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
-    const record = { questionId, startedAt, wires, positions, checkCount, errorCounts, hintCount, completedAt: Date.now(), completed: true, simulationResults: simulation.state.tested };
+    const record = { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, hintCount, completedAt: Date.now(), completed: true, simulationResults: simulation.state.tested };
     if (!storage || !appendQuestionRecord(storage, record)) { setStorageWarning(true); return; }
     clearQuestionDraft(storage, questionId);
     setHistoryCount((count) => count + 1);
     setCompleted(true);
-  }, [checked, completed, diagnostics, simulation, question, questionId, startedAt, wires, checkCount, errorCounts, hintCount, storage]);
+  }, [checked, completed, diagnostics, simulation, question, questionId, startedAt, elapsed, wires, checkCount, errorCounts, hintCount, storage]);
 
-  const elapsed = useMemo(() => Math.max(0, Math.floor((now - startedAt) / 1000)), [now, startedAt]);
   const resetCheck = () => {
     setChecked(false); setSegmentChecked(false); setDiagnostics([]); setHintLevel(0);
     setSimulation(initialPracticalSimulation(question));
@@ -109,7 +111,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const reset = () => {
     if (!window.confirm('確定要重新開始這次練習嗎？')) return;
     if (storage) clearQuestionDraft(storage, questionId);
-    setQuestion(positionedQuestion(baseQuestion)); setWires([]); setColor('red'); setStartedAt(Date.now()); setNow(Date.now());
+    setQuestion(positionedQuestion(baseQuestion)); setWires([]); setColor('red'); setStartedAt(Date.now()); setElapsed(0);
     setAnswerVisible(false); setCheckCount(0); setErrorCounts(emptyErrors); setHintCount(0); setCompleted(false); setSegmentIndex(0); setSegmentComplete(false); resetCheck();
   };
   const loadReference = () => {

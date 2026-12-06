@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
-import { loadQuestionRecords, type PracticeRecord } from '../practical/session';
+import { loadQuestionRecords, practiceDurationSeconds, type PracticeRecord } from '../practical/session';
 import { loadExamResults } from '../theory/exam';
 import { loadTheoryResults } from '../theory/records';
 import { createResultsCsv, downloadResultsCsv } from '../results/export';
@@ -43,8 +43,8 @@ export function ResultsDashboard() {
 
   const practicalSummary = (records: PracticeRecord[]) => {
     if (!records.length) return '尚未完成';
-    const fastest = Math.min(...records.map((item) => item.completedAt - item.startedAt));
-    return `最快 ${durationLabel(0, fastest)}｜完成 ${records.length} 次`;
+    const fastest = Math.min(...records.map((item) => practiceDurationSeconds(item)));
+    return `最快 ${durationLabel(0, fastest * 1000)}｜完成 ${records.length} 次`;
   };
 
   return <section className="results-page" aria-label="學習成果">
@@ -95,7 +95,7 @@ export function ResultsDashboard() {
         <tbody>{practical.slice(0, 10).map((record, index) => <tr key={`${record.questionId}-${record.completedAt}-${index}`}>
           <td>{questionNames[record.questionId]}</td>
           <td><time dateTime={new Date(record.completedAt).toISOString()}>{new Date(record.completedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></td>
-          <td>{durationLabel(record.startedAt, record.completedAt)}</td>
+          <td>{durationLabel(0, practiceDurationSeconds(record) * 1000)}</td>
           <td>{record.checkCount} 次</td>
           <td>錯誤 {practicalErrors(record)} 次</td>
           <td>提示 {record.hintCount} 次</td>

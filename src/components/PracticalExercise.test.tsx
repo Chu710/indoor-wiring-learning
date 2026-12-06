@@ -18,6 +18,17 @@ function Harness() {
 }
 
 describe('多題術科練習', () => {
+  it('恢復草稿時只顯示已練習時間，不把離開網站的時間算進去', () => {
+    const questionId = 'b11-q1-liquid-level';
+    window.localStorage.setItem(draftKey(questionId), JSON.stringify({
+      questionId, startedAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
+      elapsedSeconds: 42, wires: [], positions: {}, checkCount: 0,
+      errorCounts: { danger: 0, structure: 0, function: 0 }, hintCount: 0,
+    }));
+    render(<PracticalExercise questionId={questionId} />);
+    expect(screen.getByText('00:42')).toBeTruthy();
+  });
+
   it('反覆切換三次仍分別保留兩題的接線與起始時間', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'supply.B' }));

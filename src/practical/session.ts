@@ -9,6 +9,7 @@ const knownQuestionIds = new Set<PracticalQuestionId>(['b11-q1-liquid-level', 'b
 export interface Draft {
   questionId: PracticalQuestionId;
   startedAt: number;
+  elapsedSeconds?: number;
   wires: Wire[];
   positions: Record<string, { x: number; y: number }>;
   checkCount: number;
@@ -36,9 +37,14 @@ function parseDraft(value: unknown): (Omit<Draft, 'questionId'> & { questionId: 
   if (!value || typeof value !== 'object') return null;
   const draft = value as Partial<Draft> & { questionId?: unknown };
   if (typeof draft.questionId !== 'string' || typeof draft.startedAt !== 'number' || !Array.isArray(draft.wires) || !draft.wires.every(isWire)) return null;
+  if (draft.elapsedSeconds !== undefined && (!Number.isFinite(draft.elapsedSeconds) || draft.elapsedSeconds < 0)) return null;
   if (!draft.positions || typeof draft.positions !== 'object' || !Object.values(draft.positions).every((point) => point && typeof point.x === 'number' && typeof point.y === 'number')) return null;
   if (typeof draft.checkCount !== 'number' || typeof draft.hintCount !== 'number' || !draft.errorCounts || ['danger', 'structure', 'function'].some((kind) => typeof draft.errorCounts?.[kind as keyof Draft['errorCounts']] !== 'number')) return null;
   return draft as Omit<Draft, 'questionId'> & { questionId: string };
+}
+
+export function practiceDurationSeconds(record: PracticeRecord): number {
+  return Math.max(1, Math.round(record.elapsedSeconds ?? (record.completedAt - record.startedAt) / 1000));
 }
 
 function parseRecord(value: unknown): (Omit<PracticeRecord, 'questionId'> & { questionId: string }) | null {

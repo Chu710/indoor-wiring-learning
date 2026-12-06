@@ -50,6 +50,16 @@ describe('學習成果 CSV', () => {
     expect(csv.trim().split('\r\n')).toHaveLength(1);
   });
 
+  it('術科匯出使用實際練習秒數，不計入離線時間', () => {
+    const practical: PracticeRecord[] = [{
+      questionId: 'b11-q1-liquid-level', startedAt: 1_000, completedAt: 864_001_000,
+      elapsedSeconds: 42, completed: true, wires: [], positions: {}, checkCount: 1,
+      errorCounts: { danger: 0, structure: 0, function: 0 }, hintCount: 0,
+      simulationResults: ['start'],
+    }];
+    expect(createResultsCsv({ theory: [], exams: [], practical })).toContain('完成,42 秒,1,0,0');
+  });
+
   it('用可辨識的檔名下載 CSV 並釋放暫存網址', () => {
     const createObjectURL = vi.fn(() => 'blob:results');
     const revokeObjectURL = vi.fn();
