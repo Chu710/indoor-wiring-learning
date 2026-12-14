@@ -20,6 +20,7 @@ describe('學習成果頁', () => {
     expect(screen.getByText('第二題｜馬達正反轉')).toBeTruthy();
     expect(screen.getByText('第三題｜故障警報')).toBeTruthy();
     expect(screen.getByText('第四題｜自動交替')).toBeTruthy();
+    expect(screen.getByText('第五題｜簡易昇降機')).toBeTruthy();
     expect(screen.getByRole('button', { name: '匯出學習成果 CSV' })).toHaveProperty('disabled', true);
   });
 

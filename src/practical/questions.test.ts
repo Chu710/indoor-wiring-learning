@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getPracticalQuestion, practicalQuestions } from './questions';
 
 describe('practical question registry', () => {
-  it('registers all four B11 exercises with stable unique IDs', () => {
+  it('registers all five B11 exercises with stable unique IDs', () => {
     const ids = practicalQuestions.map((question) => question.id);
 
     expect(ids).toEqual([
@@ -10,6 +10,7 @@ describe('practical question registry', () => {
       'b11-q2-internal-wireway-v5',
       'b11-q3-motor-fault-alarm',
       'b11-q4-alternating-motors',
+      'b11-q5-elevator',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
   });

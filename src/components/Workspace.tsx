@@ -24,8 +24,8 @@ function pinMeaning(label: string): string | null {
 }
 
 export function Workspace({ question, wires, color, answerVisible = false, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
-  const isFourthQuestion = 'number' in question && question.number === 4;
-  const stageHeight = isFourthQuestion ? 1000 : 900;
+  const isLargeQuestion = 'number' in question && typeof question.number === 'number' && question.number >= 4;
+  const stageHeight = isLargeQuestion ? 1000 : 900;
   const movePartWithinStage = (id: string, x: number, y: number) => {
     const part = question.parts.find((item) => item.id === id);
     if (!part) return;
@@ -68,7 +68,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個橘色端子完成接線。` : '選第一個橘色端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
-    <div className="workspace-scroll"><div className={`workspace-stage ${isFourthQuestion ? 'q4-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+    <div className="workspace-scroll"><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
       const id = event.dataTransfer.getData('text/plain');
       if (!question.parts.some((part) => part.id === id)) return;

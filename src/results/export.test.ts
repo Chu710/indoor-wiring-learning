@@ -34,6 +34,11 @@ describe('學習成果 CSV', () => {
       completed: true, wires: [], positions: {}, checkCount: 1,
       errorCounts: { danger: 0, structure: 0, function: 0 }, hintCount: 0,
       simulationResults: ['start', 'alternate-to-M2', 'alternate-to-M1'],
+    }, {
+      questionId: 'b11-q5-elevator', startedAt: 40_000, completedAt: 400_000,
+      completed: true, wires: [], positions: {}, checkCount: 1,
+      errorCounts: { danger: 0, structure: 0, function: 0 }, hintCount: 0,
+      simulationResults: ['arm', 'up', 'reach2'],
     }];
 
     const csv = createResultsCsv({ theory, exams, practical });
@@ -48,6 +53,7 @@ describe('學習成果 CSV', () => {
     expect(csv).toContain('術科,第一題｜液位控制');
     expect(csv).toContain('術科,第三題｜故障警報');
     expect(csv).toContain('術科,第四題｜自動交替');
+    expect(csv).toContain('術科,第五題｜簡易昇降機');
     expect(csv).toContain('完成,2 分鐘,3,3,2');
   });
 

@@ -104,4 +104,22 @@ describe('多題術科練習', () => {
     expect(screen.getByText('教學練習完成')).toBeTruthy();
     expect(loadQuestionRecords(window.localStorage, 'b11-q4-alternating-motors')).toHaveLength(1);
   }, 15_000);
+
+  it('可完成第五題升降、限位、故障復歸與成果紀錄', () => {
+    render(<PracticalExercise questionId="b11-q5-elevator" />);
+    expect(screen.getByRole('img', { name: '第五題官方屋內線路與電機控制裝置工作圖' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'PB3 啟動／復歸' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '載入教學參考接線（測試用）' }));
+    fireEvent.click(screen.getByRole('button', { name: '檢查教學接線' }));
+    expect(screen.getByText('與內建教學接線一致')).toBeTruthy();
+    for (const name of [
+      'PB3 啟動／復歸', 'PB1 上升', '觸發二樓限位 LS2', 'PB2 下降', '觸發一樓限位 LS1',
+      'PB1 上升', '按下緊急停止 EMS', '釋放 EMS', 'PB3 啟動／復歸',
+      '模擬過載', '積熱電驛復歸', 'PB3 啟動／復歸',
+      '模擬斷電', '恢復控制電源', 'PB3 啟動／復歸',
+      '分電盤通電', '三路開關 1', '三路開關 2', '測試專用插座',
+    ]) fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('教學練習完成')).toBeTruthy();
+    expect(loadQuestionRecords(window.localStorage, 'b11-q5-elevator')).toHaveLength(1);
+  }, 15_000);
 });

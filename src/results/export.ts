@@ -13,6 +13,7 @@ const practicalNames = {
   'b11-q2-internal-wireway-v5': '第二題｜馬達正反轉',
   'b11-q3-motor-fault-alarm': '第三題｜故障警報',
   'b11-q4-alternating-motors': '第四題｜自動交替',
+  'b11-q5-elevator': '第五題｜簡易昇降機',
 } as const;
 
 function durationLabel(startedAt: number, completedAt: number) {
