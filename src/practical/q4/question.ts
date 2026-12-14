@@ -1,0 +1,110 @@
+import type { Part, PracticalQuestion, Terminal, WireColor } from '../types';
+import { publicAssetPath } from '../../config/publicAssetPath';
+import { q4WiringSegments } from './segments';
+
+const allColors: WireColor[] = ['red', 'white', 'black', 'green'];
+const terminal = (partId: string, label: string, index: number): Terminal => ({
+  id: `${partId}.${label}`, partId, label, x: index % 2 ? 106 : 0,
+  y: 52 + Math.floor(index / 2) * 24, allowedColors: label === 'PE' ? ['green'] : allColors,
+});
+const part = (id: string, name: string, kind: Part['kind'], x: number, y: number, labels: string[]): Part => ({
+  id, name, kind, x, y, terminals: labels.map((label, index) => terminal(id, label, index)),
+});
+
+// Official fourth-question control and main circuit: 007003B11.pdf, printed p.42.
+// Contact/terminal names below are teaching labels. Actual terminal numbers must
+// be read from the equipment at the test site. The distribution board is modeled
+// as a separate 110 V branch so it cannot be silently omitted from the exercise.
+export const b11Question4: PracticalQuestion = {
+  id: 'b11-q4-alternating-motors', number: 4, available: true,
+  simulatorKind: 'alternating-motors',
+  title: 'B11 第四題｜兩部電動機自動交替運轉',
+  source: '007003B11.pdf，第四題工作說明、附圖（一）至（三），印刷頁 37–43',
+  schematic: {
+    src: publicAssetPath(import.meta.env.BASE_URL, 'b11-q4-official-schematic.png'),
+    alt: 'B11 第四題官方兩部電動機自動交替控制電路圖',
+    sourceLabel: '勞動部 007003B11 第四題附圖（二），印刷頁 42',
+  },
+  parts: [
+    part('supply', '單相三線 110／220V', 'supply', 75, 65, ['A', 'B', 'N']),
+    part('nfb', '馬達無熔絲開關 NFB', 'breaker', 230, 65, ['L1', 'L2', 'T1', 'T2']),
+    part('fuse-a', '控制保險絲 D-F1', 'fuse', 390, 65, ['L', 'T']),
+    part('fuse-b', '控制保險絲 D-F2', 'fuse', 550, 65, ['L', 'T']),
+    part('pb1', '啟動 PB1（常開）', 'button', 75, 245, ['1', '2']),
+    part('pb2', '停止 PB2（常閉）', 'button', 230, 245, ['1', '2']),
+    part('relay-x', '輔助電驛 X', 'relay', 390, 245, ['A1', 'A2', '13', '14', '23', '24']),
+    part('tr1', '計時電驛 TR1', 'relay', 550, 245, ['A1', 'A2', '11', '12']),
+    part('tr2', '計時電驛 TR2', 'relay', 705, 245, ['A1', 'A2', '11', '12']),
+    part('mc1', '電磁接觸器 MC1', 'contactor', 75, 440, ['A1', 'A2', '13', '14', '21', '22', '31', '32', 'P1L', 'P1T', 'P2L', 'P2T']),
+    part('mc2', '電磁接觸器 MC2', 'contactor', 230, 440, ['A1', 'A2', '13', '14', '21', '22', '31', '32', 'P1L', 'P1T', 'P2L', 'P2T']),
+    part('thry1', '積熱電驛 TH-RY1', 'overload', 390, 440, ['95', '96', '97', '98', 'H1I', 'H1O', 'H2I', 'H2O']),
+    part('thry2', '積熱電驛 TH-RY2', 'overload', 550, 440, ['95', '96', '97', '98', 'H1I', 'H1O', 'H2I', 'H2O']),
+    part('tb4', '端子台 TB4', 'terminal-block', 705, 440, ['1', '2', 'PE']),
+    part('tb6', '端子台 TB6', 'terminal-block', 855, 440, ['1', '2', 'PE']),
+    part('tb1', '端子台 TB1', 'terminal-block', 705, 630, ['1', '2', 'PE']),
+    part('tb7', '端子台 TB7', 'terminal-block', 855, 630, ['1', '2', 'PE']),
+    part('motor1', '電動機 M1（2HP）', 'motor', 705, 805, ['L1', 'L2', 'PE']),
+    part('motor2', '電動機 M2（2HP）', 'motor', 855, 805, ['L1', 'L2', 'PE']),
+    part('earth', '保護接地', 'earth', 390, 805, ['PE']),
+    part('lamp-g', '停止燈 G', 'lamp', 855, 65, ['1', '2']),
+    part('lamp-r', '運轉燈 R', 'lamp', 1015, 65, ['1', '2']),
+    part('buzzer', '過載蜂鳴器 BZ', 'buzzer', 1175, 65, ['1', '2']),
+    part('panel-main', '分電盤總開關', 'breaker', 1015, 245, ['L', 'N', 'T', 'TN']),
+    part('socket-breaker', '專用插座開關', 'breaker', 1175, 245, ['L', 'T']),
+    part('light-breaker', '照明開關', 'breaker', 1015, 440, ['L', 'T']),
+    part('switch-a', '三路開關 1', 'selector', 1175, 440, ['C', '1', '2']),
+    part('switch-b', '三路開關 2', 'selector', 1015, 630, ['C', '1', '2']),
+    part('light', '照明燈', 'lamp', 1175, 630, ['L', 'N']),
+    part('socket', '110V 專用插座', 'socket', 1015, 805, ['L', 'N', 'PE']),
+    part('panel-earth', '分電盤接地', 'earth', 1175, 805, ['PE']),
+  ],
+  referenceNets: [
+    ['supply.A', 'nfb.L1', 'panel-main.L'],
+    ['supply.B', 'nfb.L2'],
+    ['supply.N', 'panel-main.N'],
+    ['nfb.T1', 'fuse-a.L', 'mc1.P1L', 'mc2.P1L'],
+    ['nfb.T2', 'fuse-b.L', 'mc1.P2L', 'mc2.P2L'],
+    ['fuse-a.T', 'pb2.1', 'tr1.11', 'mc1.13', 'mc2.13', 'mc1.31', 'thry1.97', 'thry2.97'],
+    ['fuse-b.T', 'thry2.96', 'lamp-g.2', 'lamp-r.2', 'buzzer.2'],
+    ['thry1.95', 'mc1.A2', 'mc2.A2', 'tr1.A2', 'tr2.A2', 'relay-x.A2'],
+    ['thry1.96', 'thry2.95'],
+    ['pb2.2', 'pb1.1', 'relay-x.13'],
+    ['pb1.2', 'relay-x.14', 'relay-x.A1', 'mc2.21', 'relay-x.23'],
+    ['mc2.22', 'tr1.A1', 'mc1.A1'],
+    ['tr1.12', 'relay-x.24', 'mc1.21', 'tr2.A1'],
+    ['mc1.22', 'tr2.11'],
+    ['tr2.12', 'mc2.A1'],
+    ['mc1.14', 'mc2.14', 'lamp-r.1'],
+    ['mc1.32', 'mc2.31'],
+    ['mc2.32', 'lamp-g.1'],
+    ['thry1.98', 'thry2.98', 'buzzer.1'],
+    ['mc1.P1T', 'thry1.H1I'],
+    ['mc1.P2T', 'thry1.H2I'],
+    ['mc2.P1T', 'thry2.H1I'],
+    ['mc2.P2T', 'thry2.H2I'],
+    ['thry1.H1O', 'tb6.1', 'tb4.1', 'motor1.L1'],
+    ['thry1.H2O', 'tb6.2', 'tb4.2', 'motor1.L2'],
+    ['thry2.H1O', 'tb7.1', 'tb1.1', 'motor2.L1'],
+    ['thry2.H2O', 'tb7.2', 'tb1.2', 'motor2.L2'],
+    ['earth.PE', 'tb6.PE', 'tb4.PE', 'motor1.PE', 'tb7.PE', 'tb1.PE', 'motor2.PE', 'socket.PE', 'panel-earth.PE'],
+    ['panel-main.T', 'socket-breaker.L', 'light-breaker.L'],
+    ['panel-main.TN', 'socket.N', 'light.N'],
+    ['socket-breaker.T', 'socket.L'],
+    ['light-breaker.T', 'switch-a.C'],
+    ['switch-a.1', 'switch-b.1'],
+    ['switch-a.2', 'switch-b.2'],
+    ['switch-b.C', 'light.L'],
+  ],
+  fixedConnections: [],
+  dangerPairs: [
+    ['supply.A', 'supply.B'], ['supply.A', 'supply.N'], ['supply.B', 'supply.N'],
+    ['nfb.T1', 'nfb.T2'], ['panel-main.T', 'panel-main.TN'],
+    ['earth.PE', 'supply.A'], ['earth.PE', 'supply.B'], ['earth.PE', 'supply.N'],
+    ['earth.PE', 'nfb.T1'], ['earth.PE', 'nfb.T2'],
+  ],
+  segments: q4WiringSegments,
+  functionalRules: [
+    { id: 'alternate', area: '交替運轉控制', message: 'TR1、TR2 或 MC1／MC2 交替路徑尚未完整', guidance: '對照附圖（二）檢查 PB1、PB2、X 與兩只計時電驛。', terminals: ['pb1.1', 'pb2.1', 'tr1.11', 'tr2.11', 'mc1.A1', 'mc2.A1'] },
+    { id: 'alarm', area: '積熱保護與警報', message: '過載或蜂鳴器支路尚未完整', guidance: '檢查兩只 TH-RY 常閉接點、警報接點與 BZ。', terminals: ['thry1.95', 'thry2.95', 'buzzer.1'] },
+  ],
+};

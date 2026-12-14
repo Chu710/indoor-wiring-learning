@@ -24,6 +24,8 @@ function pinMeaning(label: string): string | null {
 }
 
 export function Workspace({ question, wires, color, answerVisible = false, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
+  const isFourthQuestion = 'number' in question && question.number === 4;
+  const stageHeight = isFourthQuestion ? 1000 : 900;
   const [start, setStart] = useState<string | null>(null);
   const pointerOrigin = useRef<string | null>(null);
   const suppressClick = useRef<string | null>(null);
@@ -60,7 +62,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個橘色端子完成接線。` : '選第一個橘色端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
-    <div className="workspace-scroll"><div className="workspace-stage" aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+    <div className="workspace-scroll"><div className={`workspace-stage ${isFourthQuestion ? 'q4-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
       const id = event.dataTransfer.getData('text/plain');
       if (!question.parts.some((part) => part.id === id)) return;
@@ -69,11 +71,11 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
     }}>
       <div className="cabinet-zone" aria-label="箱內配線盤"><strong>箱內配線盤</strong></div>
       <div className="external-zone" aria-label="箱外操作與負載"><strong>箱外操作與負載</strong></div>
-      <svg className="wireway-layer" viewBox="0 0 1380 900" aria-label="配線線槽" role="img">
+      <svg className="wireway-layer" viewBox={`0 0 1380 ${stageHeight}`} aria-label="配線線槽" role="img">
         {horizontalWirewayCenters.map((center) => <rect data-fixed-wireway="horizontal" key={`h-${center}`} x="12" y={center - 16} width="1356" height="32" rx="6" />)}
-        {verticalWirewayCenters.map((center) => <rect data-fixed-wireway="vertical" key={`v-${center}`} x={center - 14} y="24" width="28" height="847" rx="6" />)}
+        {verticalWirewayCenters.map((center) => <rect data-fixed-wireway="vertical" key={`v-${center}`} x={center - 14} y="24" width="28" height={stageHeight - 53} rx="6" />)}
       </svg>
-      <svg className="wire-layer" viewBox="0 0 1380 900" aria-label="電線">
+      <svg className="wire-layer" viewBox={`0 0 1380 ${stageHeight}`} aria-label="電線">
         {answerVisible && <g aria-label="參考接線圖層" className="reference-wires">{question.referenceNets[referenceNetIndex].slice(1).map((id) => {
           const path = pathBetween(question.referenceNets[referenceNetIndex][0], id, referenceNetIndex);
           return path ? <path key={`${referenceNetIndex}-${id}`} d={path} fill="none" stroke="#61d8ed" strokeWidth="2" strokeDasharray="5 5" /> : null;

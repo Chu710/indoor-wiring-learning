@@ -90,4 +90,18 @@ describe('多題術科練習', () => {
     expect(screen.getByText('圖面練習完成')).toBeTruthy();
     expect(loadQuestionRecords(window.localStorage, 'b11-q3-motor-fault-alarm')).toHaveLength(1);
   }, 15_000);
+
+  it('可完成第四題兩部馬達交替、停止、兩只過載及成果紀錄', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: '第四題｜自動交替' }));
+    expect(screen.getByRole('img', { name: '第四題官方屋內線路與電機控制裝置工作圖' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '載入圖面參考接線（測試用）' }));
+    fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
+    expect(screen.getByText('與內建圖面接線一致')).toBeTruthy();
+    for (const name of ['PB1 啟動', '經過一段時間', '經過一段時間', 'PB2 停止', 'PB1 啟動', 'M1 過載', 'TH-RY1 復歸', 'PB1 啟動', 'M2 過載', 'TH-RY2 復歸', '分電盤通電', '三路開關 1', '三路開關 2', '測試專用插座']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+    expect(screen.getByText('圖面練習完成')).toBeTruthy();
+    expect(loadQuestionRecords(window.localStorage, 'b11-q4-alternating-motors')).toHaveLength(1);
+  }, 15_000);
 });

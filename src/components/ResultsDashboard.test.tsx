@@ -19,10 +19,11 @@ describe('學習成果頁', () => {
     expect(screen.getByText('第一題｜液位控制')).toBeTruthy();
     expect(screen.getByText('第二題｜馬達正反轉')).toBeTruthy();
     expect(screen.getByText('第三題｜故障警報')).toBeTruthy();
+    expect(screen.getByText('第四題｜自動交替')).toBeTruthy();
     expect(screen.getByRole('button', { name: '匯出學習成果 CSV' })).toHaveProperty('disabled', true);
   });
 
-  it('彙整學科、模擬考與三題術科紀錄', () => {
+  it('彙整學科、模擬考與四題術科紀錄', () => {
     appendTheoryResult(window.localStorage, {
       source: '007003A13', startedAt: 1_000, completedAt: 61_000,
       answers: Array(8).fill(0), score: 7, total: 8,
@@ -50,6 +51,12 @@ describe('學習成果頁', () => {
       errorCounts: { danger: 0, structure: 0, function: 1 }, hintCount: 3,
       simulationResults: ['start', 'stop', 'trip', 'silence', 'reset'],
     });
+    appendQuestionRecord(window.localStorage, {
+      questionId: 'b11-q4-alternating-motors', startedAt: 40_000, completedAt: 340_000,
+      completed: true, wires: [], positions: {}, checkCount: 1,
+      errorCounts: { danger: 0, structure: 0, function: 0 }, hintCount: 0,
+      simulationResults: ['start', 'alternate-to-M2', 'alternate-to-M1'],
+    });
 
     render(<ResultsDashboard />);
 
@@ -58,6 +65,7 @@ describe('學習成果頁', () => {
     expect(screen.getByText('最快 2 分鐘｜完成 1 次')).toBeTruthy();
     expect(screen.getByText('最快 3 分鐘｜完成 1 次')).toBeTruthy();
     expect(screen.getByText('最快 4 分鐘｜完成 1 次')).toBeTruthy();
+    expect(screen.getByText('最快 5 分鐘｜完成 1 次')).toBeTruthy();
     expect(screen.getByText('錯誤 3 次')).toBeTruthy();
     expect(screen.getByText('提示 2 次')).toBeTruthy();
     expect(screen.getByText('錯誤 2 次')).toBeTruthy();

@@ -49,6 +49,9 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .connection-status { color: #f7d473; font-size: 14px; margin: 0 0 8px; min-height: 20px; }
 .workspace-scroll { overflow: auto; flex: 1; min-height: 420px; background: #102036; border: 1px solid #3c5574; border-radius: 10px; }
 .workspace-stage { position: relative; width: 1380px; height: 900px; background-image: linear-gradient(#24405a 1px,transparent 1px), linear-gradient(90deg,#24405a 1px,transparent 1px); background-size: 25px 25px; }
+.workspace-stage.q4-stage { height: 1000px; }
+.q4-stage .cabinet-zone, .q4-stage .external-zone { height: 978px; }
+.q4-stage .wireway-layer, .q4-stage .wire-layer { height: 1000px; }
 .cabinet-zone, .external-zone { position: absolute; top: 8px; height: 878px; z-index: 0; border-radius: 9px; }
 .cabinet-zone { left: 10px; width: 956px; background: #d3d8d8; border: 10px solid #66727a; box-shadow: inset 0 0 0 3px #a9b4b9; }
 .external-zone { left: 986px; width: 382px; background: #deebef; border: 4px solid #8da7b1; }

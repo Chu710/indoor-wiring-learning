@@ -18,16 +18,19 @@ export function DeviceGraphic({ part }: { part: Part }) {
       drawing = <><rect x="31" y="6" width="38" height="68" rx="5" fill="#d9e0e2" stroke="#71848d" strokeWidth="3" />{screw(50, 15)}<rect x="39" y="25" width="22" height="31" rx="11" fill="#f7f4e6" stroke="#6f8188" strokeWidth="2" />{screw(50, 65)}</>;
       break;
     case 'button':
-      drawing = <><rect x="13" y="13" width="74" height="54" rx="6" fill={dark} stroke="#84959e" strokeWidth="3" /><circle cx="50" cy="40" r="23" fill="#aab8bd" /><circle cx="50" cy="40" r="17" fill={part.id === 'stop' ? '#d44343' : '#30a779'} stroke="#eff5f3" strokeWidth="3" /></>;
+      drawing = <><rect x="13" y="13" width="74" height="54" rx="6" fill={dark} stroke="#84959e" strokeWidth="3" /><circle cx="50" cy="40" r="23" fill="#aab8bd" /><circle cx="50" cy="40" r="17" fill={part.id === 'stop' || part.id === 'pb2' || part.id === 'pb3' ? '#d44343' : '#30a779'} stroke="#eff5f3" strokeWidth="3" /></>;
       break;
     case 'lamp':
-      drawing = <><rect x="29" y="36" width="42" height="29" rx="3" fill={dark} /><circle cx="50" cy="35" r="24" fill="#bdcbd0" /><circle cx="50" cy="35" r="18" fill={part.id === 'lamp-g' ? '#40b676' : '#dc4949'} stroke="#fff" strokeWidth="3" /></>;
+      drawing = <><rect x="29" y="36" width="42" height="29" rx="3" fill={dark} /><circle cx="50" cy="35" r="24" fill="#bdcbd0" /><circle cx="50" cy="35" r="18" fill={part.id === 'lamp-g' ? '#40b676' : part.id === 'light' ? '#fff1bf' : '#dc4949'} stroke="#fff" strokeWidth="3" /></>;
       break;
     case 'motor':
       drawing = <><rect x="11" y="28" width="77" height="37" rx="8" fill="#6d8996" stroke="#c5d4dc" strokeWidth="3" /><circle cx="49" cy="40" r="29" fill="#879eaa" stroke="#dbe5e8" strokeWidth="3" /><circle cx="49" cy="40" r="14" fill="#344d59" /><circle cx="49" cy="40" r="5" fill="#dce5e8" />{[23, 32, 66, 75].map((x) => <path key={x} d={`M ${x} 17 L ${x} 64`} stroke="#4b6875" strokeWidth="3" />)}</>;
       break;
     case 'terminal-block':
       drawing = <><rect x="11" y="11" width="78" height="58" rx="4" fill="#303b43" stroke="#a6b8c0" strokeWidth="3" />{[23, 41, 59, 77].map((x) => <g key={x}>{screw(x, 28)}{screw(x, 52)}</g>)}</>;
+      break;
+    case 'socket':
+      drawing = <><rect x="14" y="9" width="72" height="62" rx="12" fill="#d8e2e5" stroke="#7c9aa8" strokeWidth="3" /><circle cx="35" cy="37" r="7" fill={dark} /><circle cx="65" cy="37" r="7" fill={dark} /><path d="M 43 57 H 57 M 50 52 V 62" stroke="#2b7654" strokeWidth="3" /></>;
       break;
     case 'buzzer':
       drawing = <><rect x="18" y="13" width="64" height="54" rx="8" fill={dark} stroke="#93a5ad" strokeWidth="3" /><circle cx="50" cy="40" r="20" fill="#101a20" stroke="#677b84" strokeWidth="3" />{[32, 40, 48].map((y) => <path key={y} d={`M 37 ${y} L 63 ${y}`} stroke="#6f858f" strokeWidth="3" />)}</>;
@@ -36,7 +39,7 @@ export function DeviceGraphic({ part }: { part: Part }) {
       drawing = <><circle cx="50" cy="40" r="29" fill="#d9eee2" stroke="#3d9266" strokeWidth="3" /><path d="M 50 19 V 49 M 32 49 H 68 M 38 56 H 62 M 44 62 H 56" fill="none" stroke="#23744f" strokeWidth="5" strokeLinecap="round" /></>;
       break;
     case 'selector':
-      drawing = <><rect x="14" y="10" width="72" height="60" rx="7" fill="#d8e2e5" stroke="#70838b" strokeWidth="3" /><circle cx="50" cy="39" r="22" fill={dark} stroke="#9dafb7" strokeWidth="3" /><path d="M 50 39 L 67 25" stroke="#edf3f5" strokeWidth="7" strokeLinecap="round" /><text x="18" y="22" fontSize="12" fontWeight="700" fill="#173747">手</text><text x="73" y="22" fontSize="12" fontWeight="700" fill="#173747">自</text></>;
+      drawing = <><rect x="14" y="10" width="72" height="60" rx="7" fill="#d8e2e5" stroke="#70838b" strokeWidth="3" /><circle cx="50" cy="39" r="22" fill={dark} stroke="#9dafb7" strokeWidth="3" /><path d="M 50 39 L 67 25" stroke="#edf3f5" strokeWidth="7" strokeLinecap="round" />{part.id.startsWith('switch-') ? <circle cx="26" cy="22" r="6" fill="#f4d76e" stroke="#986f1f" /> : <><text x="18" y="22" fontSize="12" fontWeight="700" fill="#173747">手</text><text x="73" y="22" fontSize="12" fontWeight="700" fill="#173747">自</text></>}</>;
       break;
     case 'level-controller':
       drawing = <><rect x="10" y="8" width="80" height="64" rx="5" fill={dark} stroke="#9eb0b7" strokeWidth="3" /><rect x="18" y="18" width="64" height="28" rx="3" fill="#38515d" /><text x="50" y="37" textAnchor="middle" fontSize="14" fontWeight="700" fill="#e8f3f5">61F</text>{[24, 37, 50, 63, 76].map((x) => screw(x, 60))}</>;

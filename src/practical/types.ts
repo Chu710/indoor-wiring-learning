@@ -12,7 +12,7 @@ export interface Terminal {
 export interface Part {
   id: string;
   name: string;
-  kind: 'supply' | 'breaker' | 'fuse' | 'contactor' | 'overload' | 'button' | 'lamp' | 'buzzer' | 'motor' | 'terminal-block' | 'earth' | 'level-controller' | 'selector' | 'water-system' | 'relay';
+  kind: 'supply' | 'breaker' | 'fuse' | 'contactor' | 'overload' | 'button' | 'lamp' | 'buzzer' | 'motor' | 'terminal-block' | 'earth' | 'level-controller' | 'selector' | 'water-system' | 'relay' | 'socket';
   x: number;
   y: number;
   terminals: Terminal[];
@@ -51,8 +51,8 @@ export interface WiringSegment {
   netIndexes: number[];
 }
 
-export type PracticalQuestionId = 'b11-q1-liquid-level' | 'b11-q2-internal-wireway-v5' | 'b11-q3-motor-fault-alarm';
-export type SimulatorKind = 'liquid-level' | 'reverse-motor' | 'fault-alarm';
+export type PracticalQuestionId = 'b11-q1-liquid-level' | 'b11-q2-internal-wireway-v5' | 'b11-q3-motor-fault-alarm' | 'b11-q4-alternating-motors';
+export type SimulatorKind = 'liquid-level' | 'reverse-motor' | 'fault-alarm' | 'alternating-motors';
 
 export interface FunctionalRule {
   id: string;
@@ -64,7 +64,7 @@ export interface FunctionalRule {
 
 export interface PracticalQuestion extends WiringQuestion {
   id: PracticalQuestionId;
-  number: 1 | 2 | 3;
+  number: 1 | 2 | 3 | 4;
   available: boolean;
   simulatorKind: SimulatorKind;
   schematic: { src: string; alt: string; sourceLabel: string };
