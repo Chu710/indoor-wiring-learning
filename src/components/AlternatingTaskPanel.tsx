@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { Diagnostic, WiringSegment, WireColor } from '../practical/types';
 import type { AlternatingAction, AlternatingState } from '../practical/q4/simulate';
 
@@ -33,6 +34,25 @@ const colors: { id: WireColor; name: string }[] = [
 export function AlternatingTaskPanel(props: Props) {
   const issue = props.diagnostics[0];
   const ready = props.checked && props.diagnostics.length === 0;
+  const [delaySeconds, setDelaySeconds] = useState(5);
+  const [remainingSeconds, setRemainingSeconds] = useState(5);
+  const actionRef = useRef(props.onAction);
+  actionRef.current = props.onAction;
+  useEffect(() => {
+    setRemainingSeconds(delaySeconds);
+    if (!ready || !props.state.running || props.state.buzzer) return;
+    let remaining = delaySeconds;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      remaining -= 1;
+      setRemainingSeconds(remaining);
+      if (remaining === 0) {
+        window.clearInterval(timer);
+        actionRef.current('tick');
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [ready, props.state.running, props.state.buzzer, delaySeconds]);
   const tested = ['start', 'alternate-to-M2', 'alternate-to-M1', 'stop', 'trip1', 'trip2', 'reset1', 'reset2', 'panel-power', 'switch-a', 'switch-b', 'check-socket']
     .filter((check) => props.state.tested.includes(check as never)).length;
   return <aside className="task-panel alternating-panel" aria-label="第四題自動交替任務面板">
@@ -51,6 +71,8 @@ export function AlternatingTaskPanel(props: Props) {
     </div>}
     {props.answerVisible && <p className="answer-note">工作區一次顯示一組參考節點；請對照官方圖面與現場器材。</p>}
     <h3>虛擬通電測試</h3>
+    <label>交替間隔（模擬秒數） <select value={delaySeconds} onChange={(event) => setDelaySeconds(Number(event.target.value))}><option value={5}>5 秒</option><option value={10}>10 秒</option><option value={30}>30 秒</option></select></label>
+    <p>自動切換倒數：{ready && props.state.running ? `${remainingSeconds} 秒` : '未運轉'}；「經過一段時間」可立即模擬計時到時。</p>
     <p className={`motor-status ${props.state.buzzer ? 'danger' : ''}`}>馬達：{props.state.running ?? '全部停止'}</p>
     <p>MC1：{props.state.running === 'M1' ? '吸合' : '釋放'}　MC2：{props.state.running === 'M2' ? '吸合' : '釋放'}</p>
     <p>G：{props.state.lamps.green ? '亮' : '滅'}　R：{props.state.lamps.red ? '亮' : '滅'}　BZ：{props.state.buzzer ? '鳴響' : '靜音'}</p>
@@ -65,7 +87,7 @@ export function AlternatingTaskPanel(props: Props) {
     </div>
     <p className="safety-note">任一積熱電驛跳脫時兩部馬達均停止並警報。復歸後須再次按 PB1。</p>
     <h3>分電盤測試</h3>
-    <p className="segment-description">三路開關的指示燈目前供虛擬狀態觀察；其實體端子配線尚未納入接線檢查。</p>
+    <p className="segment-description">兩只三路開關的 PH／PL 為教學用指示燈端子，須接在照明電源與燈具受控線之間；接線檢查會檢查這四個端子。</p>
     <p>分電盤：{props.state.panel.powered ? '通電' : '斷電'}　照明：{props.state.panel.lightOn ? '亮' : '滅'}　兩只開關指示燈：{props.state.panel.pilotOn ? '亮' : '滅'}　專用插座：{props.state.panel.socketOn ? '有電' : '無電'}</p>
     <div className="motor-actions">
       <button disabled={!ready} onClick={() => props.onAction('panel-power')}>{props.state.panel.powered ? '分電盤斷電' : '分電盤通電'}</button>

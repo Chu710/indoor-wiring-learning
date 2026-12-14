@@ -6,5 +6,5 @@ export const q4WiringSegments: WiringSegment[] = [
   { id: 'alternate', title: '第三段：兩部馬達交替', description: '接妥 TR1、TR2、MC1、MC2 與交替接點。', netIndexes: [12, 13, 14, 15, 16, 17] },
   { id: 'alarm', title: '第四段：過載與指示', description: '接妥兩只積熱電驛、停止／運轉燈與蜂鳴器。', netIndexes: [6, 7, 8, 15, 16, 17, 18] },
   { id: 'motors', title: '第五段：馬達與接地', description: '接妥 TB4／TB6、TB1／TB7、兩部馬達與保護接地。', netIndexes: [19, 20, 21, 22, 23, 24, 25, 26, 27] },
-  { id: 'panel', title: '第六段：分電盤', description: '接妥照明、三路開關、專用插座及接地。', netIndexes: [28, 29, 30, 31, 32, 33, 34] },
+  { id: 'panel', title: '第六段：分電盤', description: '接妥照明、兩只三路開關的燈光指示端子、專用插座及接地。', netIndexes: [28, 29, 30, 31, 32, 33, 34] },
 ];

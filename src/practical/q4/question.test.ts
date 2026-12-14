@@ -26,6 +26,16 @@ describe('B11 fourth question', () => {
     expect(b11Question4.parts.find((part) => part.id === 'socket')?.name).toContain('接地型');
   });
 
+  it('requires both switch pilots between the lighting feed and switched lamp leg', () => {
+    const netOf = (pin: string) => b11Question4.referenceNets.find((net) => net.includes(pin));
+    expect(netOf('switch-a.PH')).toBe(netOf('switch-b.PH'));
+    expect(netOf('switch-a.PH')).toBe(netOf('light-breaker.T'));
+    expect(netOf('switch-a.PL')).toBe(netOf('switch-b.PL'));
+    expect(netOf('switch-a.PL')).toBe(netOf('light.L'));
+    expect(netOf('switch-a.PH')).not.toBe(netOf('switch-a.PL'));
+    expect(validatePracticalWiring(b11Question4, reference.filter((wire) => wire.to !== 'switch-b.PL')).length).toBeGreaterThan(0);
+  });
+
   it('follows the official TR1/X/MC2 path into the TR2 and MC2 coils', () => {
     const netOf = (terminal: string) => b11Question4.referenceNets.find((net) => net.includes(terminal));
     expect(netOf('relay-x.23')).toBe(netOf('tr1.11'));
