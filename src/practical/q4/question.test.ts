@@ -20,6 +20,12 @@ describe('B11 fourth question', () => {
     expect(new Set(b11Question4.referenceNets.flat()).size).toBe(b11Question4.referenceNets.flat().length);
   });
 
+  it('labels the 110 V branch ratings stated by the official instructions', () => {
+    expect(b11Question4.parts.find((part) => part.id === 'socket-breaker')?.name).toContain('20A');
+    expect(b11Question4.parts.find((part) => part.id === 'light-breaker')?.name).toContain('15A');
+    expect(b11Question4.parts.find((part) => part.id === 'socket')?.name).toContain('接地型');
+  });
+
   it('accepts reference wiring and rejects missing, crossed or ungrounded wiring', () => {
     expect(validatePracticalWiring(b11Question4, reference)).toEqual([]);
     expect(validatePracticalWiring(b11Question4, reference.slice(1)).length).toBeGreaterThan(0);

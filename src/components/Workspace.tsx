@@ -26,6 +26,12 @@ function pinMeaning(label: string): string | null {
 export function Workspace({ question, wires, color, answerVisible = false, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
   const isFourthQuestion = 'number' in question && question.number === 4;
   const stageHeight = isFourthQuestion ? 1000 : 900;
+  const movePartWithinStage = (id: string, x: number, y: number) => {
+    const part = question.parts.find((item) => item.id === id);
+    if (!part) return;
+    const height = Math.max(84, 60 + Math.ceil(part.terminals.length / 2) * 24);
+    onMovePart(id, Math.max(0, Math.min(1380 - 108, x)), Math.max(0, Math.min(stageHeight - height, y)));
+  };
   const [start, setStart] = useState<string | null>(null);
   const pointerOrigin = useRef<string | null>(null);
   const suppressClick = useRef<string | null>(null);
@@ -67,7 +73,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
       const id = event.dataTransfer.getData('text/plain');
       if (!question.parts.some((part) => part.id === id)) return;
       const box = event.currentTarget.getBoundingClientRect();
-      onMovePart(id, Math.max(0, Math.min(1270, (event.clientX - box.left) / zoom)), Math.max(0, Math.min(740, (event.clientY - box.top) / zoom)));
+      movePartWithinStage(id, (event.clientX - box.left) / zoom, (event.clientY - box.top) / zoom);
     }}>
       <div className="cabinet-zone" aria-label="箱內配線盤"><strong>箱內配線盤</strong></div>
       <div className="external-zone" aria-label="箱外操作與負載"><strong>箱外操作與負載</strong></div>
@@ -93,7 +99,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
         <DeviceGraphic part={part} />
         <div className="part-title" draggable onDragEnd={(event) => {
           const box = event.currentTarget.closest('.workspace-stage')?.getBoundingClientRect();
-          if (box && event.clientX && event.clientY) onMovePart(part.id, Math.max(0, (event.clientX - box.left) / zoom), Math.max(0, (event.clientY - box.top) / zoom));
+          if (box && event.clientX && event.clientY) movePartWithinStage(part.id, (event.clientX - box.left) / zoom, (event.clientY - box.top) / zoom);
         }}>{part.name}</div>
         {part.terminals.map((pin) => <button key={pin.id} type="button" className={`terminal ${start === pin.id ? 'active' : ''} ${focusedWire && [focusedWire.from, focusedWire.to].includes(pin.id) ? 'focused-terminal' : ''}`} style={{ left: pin.x - 13, top: pin.y - 13 }} aria-label={pin.id} title={pin.id}
           onClick={() => { if (suppressClick.current === pin.id) { suppressClick.current = null; return; } chooseTerminal(pin.id); }}
