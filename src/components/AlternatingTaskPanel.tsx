@@ -44,9 +44,9 @@ export function AlternatingTaskPanel(props: Props) {
     <h3>電線顏色</h3>
     <div className="color-picker">{colors.map((item) => <button key={item.id} className={props.color === item.id ? 'chosen' : ''} onClick={() => props.onColor(item.id)} aria-label={`${item.name}色線`} aria-pressed={props.color === item.id}><i style={{ background: item.id }} />{item.name}</button>)}</div>
     <p className="segment-description">綠線只接保護接地；其他線色用於區分支路。</p>
-    <div className="actions"><button className="primary" onClick={props.onCheck}>檢查圖面接線</button><button onClick={props.onClear}>清除全部電線</button><button onClick={props.onLoadReference}>載入圖面參考接線（測試用）</button></div>
+    <div className="actions"><button className="primary" onClick={props.onCheck}>檢查教學接線</button><button onClick={props.onClear}>清除全部電線</button><button onClick={props.onLoadReference}>載入教學參考接線（測試用）</button></div>
     {(props.checked || props.segmentChecked) && <div className={`check-result ${issue?.kind ?? 'success'}`} role="status">
-      {issue ? <><strong>{issue.kind === 'danger' ? '危險接線' : '接線待修正'}</strong><p>{issue.message}</p>{props.hintLevel >= 1 && <p>位置：{issue.area}</p>}</> : props.checked ? <><strong>與內建圖面接線一致</strong><p>可進行虛擬操作測試；實體端子仍須依現場器材核對。</p></> : <><strong>本段接線完成</strong><p>可進入下一段。</p></>}
+      {issue ? <><strong>{issue.kind === 'danger' ? '危險接線' : '接線待修正'}</strong><p>{issue.message}</p>{props.hintLevel >= 1 && <p>位置：{issue.area}</p>}</> : props.checked ? <><strong>與內建教學接線一致</strong><p>可進行虛擬操作測試；實體端子仍須依現場器材核對。</p></> : <><strong>本段接線完成</strong><p>可進入下一段。</p></>}
       {issue && <><button onClick={props.onHint}>顯示提示</button>{props.hintLevel >= 2 && <p>{issue.guidance}</p>}{props.hintLevel >= 3 && <p>相關端子：{issue.terminals.join('、')}</p>}<button onClick={props.onShowAnswer}>逐組查看參考接線</button></>}
     </div>}
     {props.answerVisible && <p className="answer-note">工作區一次顯示一組參考節點；請對照官方圖面與現場器材。</p>}
@@ -65,6 +65,7 @@ export function AlternatingTaskPanel(props: Props) {
     </div>
     <p className="safety-note">任一積熱電驛跳脫時兩部馬達均停止並警報。復歸後須再次按 PB1。</p>
     <h3>分電盤測試</h3>
+    <p className="segment-description">三路開關的指示燈目前供虛擬狀態觀察；其實體端子配線尚未納入接線檢查。</p>
     <p>分電盤：{props.state.panel.powered ? '通電' : '斷電'}　照明：{props.state.panel.lightOn ? '亮' : '滅'}　兩只開關指示燈：{props.state.panel.pilotOn ? '亮' : '滅'}　專用插座：{props.state.panel.socketOn ? '有電' : '無電'}</p>
     <div className="motor-actions">
       <button disabled={!ready} onClick={() => props.onAction('panel-power')}>{props.state.panel.powered ? '分電盤斷電' : '分電盤通電'}</button>

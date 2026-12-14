@@ -26,6 +26,17 @@ describe('B11 fourth question', () => {
     expect(b11Question4.parts.find((part) => part.id === 'socket')?.name).toContain('接地型');
   });
 
+  it('follows the official TR1/X/MC2 path into the TR2 and MC2 coils', () => {
+    const netOf = (terminal: string) => b11Question4.referenceNets.find((net) => net.includes(terminal));
+    expect(netOf('relay-x.23')).toBe(netOf('tr1.11'));
+    expect(netOf('relay-x.24')).toBe(netOf('mc2.43'));
+    expect(netOf('tr1.12')).toBe(netOf('mc2.44'));
+    expect(netOf('tr1.12')).toBe(netOf('tr2.A1'));
+    expect(netOf('tr1.12')).toBe(netOf('tr2.11'));
+    expect(netOf('tr2.12')).toBe(netOf('mc2.A1'));
+    expect(netOf('mc2.14')).not.toBe(netOf('tr1.12'));
+  });
+
   it('accepts reference wiring and rejects missing, crossed or ungrounded wiring', () => {
     expect(validatePracticalWiring(b11Question4, reference)).toEqual([]);
     expect(validatePracticalWiring(b11Question4, reference.slice(1)).length).toBeGreaterThan(0);

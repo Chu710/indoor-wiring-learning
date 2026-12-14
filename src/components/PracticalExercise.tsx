@@ -142,7 +142,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
 
   return <>
     <div className="practical-summary" aria-label="術科練習資訊">
-      <strong>{question.title}</strong><span>{completed ? '圖面練習完成' : '圖面練習中'}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
+      <strong>{question.title}</strong><span>{question.simulatorKind === 'alternating-motors' ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
     <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number === 4 && <><p>第四題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 41。</p><img src={publicAssetPath(import.meta.env.BASE_URL, 'b11-q4-official-layout.png')} alt="第四題官方屋內線路與電機控制裝置工作圖" /></>}</details>
     <PartsPanel question={question} />
