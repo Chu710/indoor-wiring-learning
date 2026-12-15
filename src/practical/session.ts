@@ -1,4 +1,4 @@
-import type { PracticalQuestionId, Wire } from './types';
+import type { Diagnostic, PracticalQuestionId, Wire } from './types';
 
 const recordsKey = 'practical-records-v2';
 const legacyDraftKey = 'b11-draft-v1';
@@ -15,6 +15,16 @@ export interface Draft {
   checkCount: number;
   errorCounts: { danger: number; structure: number; function: number };
   hintCount: number;
+  errorEvents?: PracticeErrorEvent[];
+}
+
+export interface PracticeErrorEvent {
+  checkedAt: number;
+  segmentId: string | null;
+  kind: Diagnostic['kind'];
+  area: string;
+  message: string;
+  terminals: string[];
 }
 
 export interface PracticeRecord extends Draft {
@@ -40,6 +50,7 @@ function parseDraft(value: unknown): (Omit<Draft, 'questionId'> & { questionId: 
   if (draft.elapsedSeconds !== undefined && (!Number.isFinite(draft.elapsedSeconds) || draft.elapsedSeconds < 0)) return null;
   if (!draft.positions || typeof draft.positions !== 'object' || !Object.values(draft.positions).every((point) => point && typeof point.x === 'number' && typeof point.y === 'number')) return null;
   if (typeof draft.checkCount !== 'number' || typeof draft.hintCount !== 'number' || !draft.errorCounts || ['danger', 'structure', 'function'].some((kind) => typeof draft.errorCounts?.[kind as keyof Draft['errorCounts']] !== 'number')) return null;
+  if (draft.errorEvents !== undefined && (!Array.isArray(draft.errorEvents) || !draft.errorEvents.every((event) => event && typeof event.checkedAt === 'number' && (event.segmentId === null || typeof event.segmentId === 'string') && ['danger', 'structure', 'function'].includes(event.kind) && typeof event.area === 'string' && typeof event.message === 'string' && Array.isArray(event.terminals) && event.terminals.every((terminal: unknown) => typeof terminal === 'string')))) return null;
   return draft as Omit<Draft, 'questionId'> & { questionId: string };
 }
 

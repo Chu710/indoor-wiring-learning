@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
-import { loadQuestionRecords, practiceDurationSeconds, type PracticeRecord } from '../practical/session';
+import { loadQuestionDraft, loadQuestionRecords, practiceDurationSeconds, type PracticeRecord } from '../practical/session';
+import type { PracticalQuestionId } from '../practical/types';
 import { loadExamResults } from '../theory/exam';
 import { loadTheoryResults } from '../theory/records';
 import { createResultsCsv, downloadResultsCsv } from '../results/export';
+import { recommendExam, recommendPractical, recommendTheory, type LearningRecommendation } from '../results/recommend';
 
 const questionNames = {
   'b11-q1-liquid-level': '第一題｜液位控制',
@@ -26,8 +28,10 @@ function practicalErrors(record: PracticeRecord) {
   return record.errorCounts.danger + record.errorCounts.structure + record.errorCounts.function;
 }
 
-export function ResultsDashboard() {
+export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: { onOpenPractical?: (id: PracticalQuestionId) => void; onOpenTheory?: () => void; onOpenExam?: () => void }) {
   const [storage] = useState(() => getBrowserStorage(() => window.localStorage));
+  const [explanation, setExplanation] = useState<Record<string, string>>({});
+  const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null);
   const theory = storage ? loadTheoryResults(storage) : [];
   const exams = storage ? loadExamResults(storage) : [];
   const first = storage ? loadQuestionRecords(storage, 'b11-q1-liquid-level') : [];
@@ -41,6 +45,23 @@ export function ResultsDashboard() {
   const bestExam = exams.length ? Math.max(...exams.map((item) => item.score)) : null;
   const passedExams = exams.filter((item) => item.correct >= 48).length;
   const hasResults = theory.length + exams.length + practical.length > 0;
+  const drafts = storage ? (Object.keys(questionNames) as PracticalQuestionId[]).map((id) => loadQuestionDraft(storage, id)).filter((draft) => draft !== null) : [];
+  const recommendations = [recommendPractical([...practical, ...drafts]), recommendTheory(theory), recommendExam(exams)].filter((item): item is LearningRecommendation => item !== null);
+  const openRecommendation = (item: LearningRecommendation) => {
+    if (item.kind === 'practical' && item.questionId) onOpenPractical?.(item.questionId);
+    if (item.kind === 'theory') onOpenTheory?.();
+    if (item.kind === 'exam') onOpenExam?.();
+  };
+  const explainRecommendation = async (item: LearningRecommendation) => {
+    setLoadingExplanation(item.kind);
+    try {
+      const response = await fetch('http://127.0.0.1:8787/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: item.title, reason: item.reason }) });
+      const data: { explanation?: string; error?: string } = await response.json();
+      setExplanation((current) => ({ ...current, [item.kind]: response.ok ? data.explanation ?? '未取得說明' : data.error ?? '無法取得說明' }));
+    } catch {
+      setExplanation((current) => ({ ...current, [item.kind]: '本機 AI 解說服務尚未啟動。推薦練習仍可正常使用。' }));
+    } finally { setLoadingExplanation(null); }
+  };
 
   const exportResults = () => {
     if (!hasResults) return;
@@ -108,6 +129,17 @@ export function ResultsDashboard() {
         <small>依完成紀錄計算最快時間</small>
       </article>
     </div>
+
+    <section className="results-recommendations" aria-label="下一步練習建議">
+      <h3>下一步練習建議</h3>
+      <p>根據這台電腦保存的錯題與接線檢查紀錄產生；術科詳細錯誤從更新後的檢查開始記錄。</p>
+      {recommendations.length === 0 ? <p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
+        <h4>{item.title}</h4><p>{item.reason}</p>
+        <button type="button" onClick={() => openRecommendation(item)}>{item.action}</button>
+        {import.meta.env.DEV && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 AI 解說'}</button>}
+        {explanation[item.kind] && <p role="status">{explanation[item.kind]}</p>}
+      </article>)}</div>}
+    </section>
 
     <div className="results-history">
       <div><p className="eyebrow">術科練習明細</p><h3>最近完成紀錄</h3></div>

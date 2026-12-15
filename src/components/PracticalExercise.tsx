@@ -5,7 +5,7 @@ import type { MotorAction } from '../b11/simulate';
 import { getPracticalQuestion } from '../practical/questions';
 import {
   appendQuestionRecord, clearQuestionDraft, draftKey, loadQuestionDraft,
-  loadQuestionRecords, saveQuestionDraft,
+  loadQuestionRecords, saveQuestionDraft, type PracticeErrorEvent,
 } from '../practical/session';
 import { initialPracticalSimulation, nextPracticalSimulation } from '../practical/simulation';
 import type { LiquidLevelAction } from '../practical/q1/simulate';
@@ -53,6 +53,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const [elapsed, setElapsed] = useState(restored?.elapsedSeconds ?? 0);
   const [checkCount, setCheckCount] = useState(restored?.checkCount ?? 0);
   const [errorCounts, setErrorCounts] = useState(restored?.errorCounts ?? emptyErrors);
+  const [errorEvents, setErrorEvents] = useState<PracticeErrorEvent[]>(restored?.errorEvents ?? []);
   const [hintCount, setHintCount] = useState(restored?.hintCount ?? 0);
   const [storageWarning, setStorageWarning] = useState(initial.corrupt);
   const [completed, setCompleted] = useState(false);
@@ -72,8 +73,8 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   useEffect(() => {
     if (completed) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
-    if (!storage || !saveQuestionDraft(storage, { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, hintCount })) setStorageWarning(true);
-  }, [question, startedAt, elapsed, wires, checkCount, errorCounts, hintCount, completed, questionId, storage]);
+    if (!storage || !saveQuestionDraft(storage, { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, errorEvents, hintCount })) setStorageWarning(true);
+  }, [question, startedAt, elapsed, wires, checkCount, errorCounts, errorEvents, hintCount, completed, questionId, storage]);
 
   useEffect(() => {
     if (completed || !checked || diagnostics.length) return;
@@ -90,12 +91,12 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
         : ['forward', 'stop', 'reverse', 'interlock', 'trip'];
     if (!required.every((action) => simulation.state.tested.includes(action as never))) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
-    const record = { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, hintCount, completedAt: Date.now(), completed: true, simulationResults: simulation.state.tested };
+    const record = { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, errorEvents, hintCount, completedAt: Date.now(), completed: true, simulationResults: simulation.state.tested };
     if (!storage || !appendQuestionRecord(storage, record)) { setStorageWarning(true); return; }
     clearQuestionDraft(storage, questionId);
     setHistoryCount((count) => count + 1);
     setCompleted(true);
-  }, [checked, completed, diagnostics, simulation, question, questionId, startedAt, elapsed, wires, checkCount, errorCounts, hintCount, storage]);
+  }, [checked, completed, diagnostics, simulation, question, questionId, startedAt, elapsed, wires, checkCount, errorCounts, errorEvents, hintCount, storage]);
 
   const resetCheck = () => {
     setChecked(false); setSegmentChecked(false); setDiagnostics([]); setHintLevel(0);
@@ -108,24 +109,35 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     setWires((existing) => [...existing, { id: crypto.randomUUID(), from, to, color: wireColor, createdAt: Date.now() }]);
     setSegmentComplete(false); resetCheck();
   };
-  const check = () => {
-    const issues = validatePracticalWiring(question, wires);
-    setDiagnostics(issues); setChecked(true); setSegmentChecked(false); setHintLevel(0); setCheckCount((count) => count + 1);
+  const recordIssues = (issues: Diagnostic[], selectedSegmentId: string | null) => {
+    const checkedAt = Date.now();
+    setCheckCount((count) => count + 1);
     setErrorCounts((counts) => ({
       danger: counts.danger + issues.filter((item) => item.kind === 'danger').length,
       structure: counts.structure + issues.filter((item) => item.kind === 'structure').length,
       function: counts.function + issues.filter((item) => item.kind === 'function').length,
     }));
+    setErrorEvents((events) => [...events, ...issues.map((issue) => ({
+      checkedAt,
+      segmentId: selectedSegmentId ?? question.segments.find((candidate) => candidate.netIndexes.some((index) => question.referenceNets[index]?.some((terminal) => issue.terminals.includes(terminal))))?.id ?? null,
+      kind: issue.kind, area: issue.area, message: issue.message, terminals: issue.terminals,
+    }))].slice(-300));
+  };
+  const check = () => {
+    const issues = validatePracticalWiring(question, wires);
+    setDiagnostics(issues); setChecked(true); setSegmentChecked(false); setHintLevel(0);
+    recordIssues(issues, null);
   };
   const checkSegment = () => {
     const issues = validatePracticalWiring(question, wires, segment.netIndexes.map((index) => question.referenceNets[index]));
     setDiagnostics(issues); setChecked(false); setSegmentChecked(true); setHintLevel(0); setSegmentComplete(issues.length === 0);
+    recordIssues(issues, segment.id);
   };
   const reset = () => {
     if (!window.confirm('確定要重新開始這次練習嗎？')) return;
     if (storage) clearQuestionDraft(storage, questionId);
     setQuestion(positionedQuestion(baseQuestion)); setWires([]); setColor('red'); setStartedAt(Date.now()); setElapsed(0);
-    setAnswerVisible(false); setCheckCount(0); setErrorCounts(emptyErrors); setHintCount(0); setCompleted(false); setSegmentIndex(0); setSegmentComplete(false); resetCheck();
+    setAnswerVisible(false); setCheckCount(0); setErrorCounts(emptyErrors); setErrorEvents([]); setHintCount(0); setCompleted(false); setSegmentIndex(0); setSegmentComplete(false); resetCheck();
   };
   const loadReference = () => {
     const referenceWires = question.referenceNets.flatMap((net) => net.slice(1).map((to, index) => ({
