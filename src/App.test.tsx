@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { b11Question } from './b11/question';
-import { loadQuestionRecords } from './practical/session';
+import { loadQuestionDraft, loadQuestionRecords } from './practical/session';
 import { motorTheoryQuestions } from './theory/questions';
 import { loadTheoryResults } from './theory/records';
 
@@ -15,6 +15,18 @@ describe('B11 practice screen', () => {
     fireEvent.click(screen.getByRole('button', { name: '學習成果' }));
     expect(screen.getByRole('heading', { name: '學習成果總覽' })).toBeTruthy();
     expect(window.location.hash).toBe('#results');
+  });
+  it('records a wiring problem, recommends its question, and opens that question', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
+    expect(loadQuestionDraft(window.localStorage, 'b11-q2-internal-wireway-v5')?.errorEvents?.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: '第一題｜液位控制' }));
+    fireEvent.click(screen.getByRole('button', { name: '學習成果' }));
+    expect(screen.getByRole('heading', { name: '下一步練習建議' })).toBeTruthy();
+    expect(screen.getByText(/這個位置在接線檢查中出現/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '前往第2題' }));
+    expect(screen.getByRole('heading', { name: 'B11 第二題｜單相馬達正反轉配線練習' })).toBeTruthy();
+    expect(window.location.hash).toBe('#practical');
   });
   it('can restore the cabinet layout without the third-party photo or clearing a draft wire', () => {
     const wires = [{ id: 'w1', from: 'supply.A', to: 'nfb.L1', color: 'red', createdAt: 1 }];
