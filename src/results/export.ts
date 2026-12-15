@@ -1,4 +1,5 @@
-import { practiceDurationSeconds, type PracticeRecord } from '../practical/session';
+import { practiceDurationSeconds, type Draft, type PracticeRecord } from '../practical/session';
+import { practicalQuestions } from '../practical/questions';
 import type { ExamResult } from '../theory/exam';
 import type { TheoryResult } from '../theory/records';
 
@@ -66,15 +67,35 @@ export function createResultsCsv({ theory, exams, practical }: ResultsExportData
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
 }
 
-export function downloadResultsCsv(csv: string) {
+export function createErrorEventsCsv(sessions: (Draft | PracticeRecord)[]) {
+  const rows: (string | number)[][] = [['練習狀態', '題目', '開始時間', '檢查時間', '分段', '錯誤類型', '錯誤區域', '檢查訊息', '端子']];
+  for (const session of sessions) {
+    const question = practicalQuestions.find((item) => item.id === session.questionId);
+    for (const event of session.errorEvents ?? []) {
+      const segment = question?.segments.find((item) => item.id === event.segmentId);
+      rows.push([
+        'completedAt' in session ? '已完成' : '進行中', practicalNames[session.questionId],
+        completedAtLabel(session.startedAt), completedAtLabel(event.checkedAt), segment?.title ?? '',
+        { danger: '危險', structure: '結構', function: '功能' }[event.kind], event.area, event.message,
+        event.terminals.join('、'),
+      ]);
+    }
+  }
+  return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+}
+
+function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   const date = new Date().toLocaleDateString('sv-SE');
   link.href = url;
-  link.download = `室內配線學習成果-${date}.csv`;
+  link.download = `${filename}-${date}.csv`;
   document.body.append(link);
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+export function downloadResultsCsv(csv: string) { downloadCsv(csv, '室內配線學習成果'); }
+export function downloadErrorEventsCsv(csv: string) { downloadCsv(csv, '室內配線錯誤明細'); }

@@ -111,13 +111,14 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   };
   const recordIssues = (issues: Diagnostic[], selectedSegmentId: string | null) => {
     const checkedAt = Date.now();
+    const attemptedIssues = issues.filter((issue) => wires.some((wire) => issue.terminals.includes(wire.from) || issue.terminals.includes(wire.to)));
     setCheckCount((count) => count + 1);
     setErrorCounts((counts) => ({
       danger: counts.danger + issues.filter((item) => item.kind === 'danger').length,
       structure: counts.structure + issues.filter((item) => item.kind === 'structure').length,
       function: counts.function + issues.filter((item) => item.kind === 'function').length,
     }));
-    setErrorEvents((events) => [...events, ...issues.map((issue) => ({
+    setErrorEvents((events) => [...events, ...attemptedIssues.map((issue) => ({
       checkedAt,
       segmentId: selectedSegmentId ?? question.segments.find((candidate) => candidate.netIndexes.some((index) => question.referenceNets[index]?.some((terminal) => issue.terminals.includes(terminal))))?.id ?? null,
       kind: issue.kind, area: issue.area, message: issue.message, terminals: issue.terminals,

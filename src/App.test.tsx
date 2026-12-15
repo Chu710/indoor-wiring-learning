@@ -18,12 +18,15 @@ describe('B11 practice screen', () => {
   });
   it('records a wiring problem, recommends its question, and opens that question', () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'nfb.T1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'nfb.T2' }));
     fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
     expect(loadQuestionDraft(window.localStorage, 'b11-q2-internal-wireway-v5')?.errorEvents?.length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: '第一題｜液位控制' }));
     fireEvent.click(screen.getByRole('button', { name: '學習成果' }));
     expect(screen.getByRole('heading', { name: '下一步練習建議' })).toBeTruthy();
     expect(screen.getByText(/這個位置在接線檢查中出現/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '匯出術科錯誤明細 CSV' })).toHaveProperty('disabled', false);
     fireEvent.click(screen.getByRole('button', { name: '前往第2題' }));
     expect(screen.getByRole('heading', { name: 'B11 第二題｜單相馬達正反轉配線練習' })).toBeTruthy();
     expect(window.location.hash).toBe('#practical');

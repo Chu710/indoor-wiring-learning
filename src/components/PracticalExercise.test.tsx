@@ -20,11 +20,19 @@ function Harness() {
 describe('多題術科練習', () => {
   it('檢查未完成接線會保存錯誤位置供後續推薦', () => {
     render(<PracticalExercise questionId="b11-q2-internal-wireway-v5" />);
+    fireEvent.click(screen.getByRole('button', { name: 'nfb.T1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'nfb.T2' }));
     fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
     const draft = loadQuestionDraft(window.localStorage, 'b11-q2-internal-wireway-v5');
     expect(draft?.checkCount).toBe(1);
     expect(draft?.errorEvents?.length).toBeGreaterThan(0);
     expect(draft?.errorEvents?.[0].terminals.length).toBeGreaterThan(0);
+  });
+
+  it('空白工作區檢查不會形成個人弱點紀錄', () => {
+    render(<PracticalExercise questionId="b11-q2-internal-wireway-v5" />);
+    fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
+    expect(loadQuestionDraft(window.localStorage, 'b11-q2-internal-wireway-v5')?.errorEvents).toEqual([]);
   });
 
   it('恢復草稿時只顯示已練習時間，不把離開網站的時間算進去', () => {

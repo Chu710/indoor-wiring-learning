@@ -4,7 +4,7 @@ import { loadQuestionDraft, loadQuestionRecords, practiceDurationSeconds, type P
 import type { PracticalQuestionId } from '../practical/types';
 import { loadExamResults } from '../theory/exam';
 import { loadTheoryResults } from '../theory/records';
-import { createResultsCsv, downloadResultsCsv } from '../results/export';
+import { createErrorEventsCsv, createResultsCsv, downloadErrorEventsCsv, downloadResultsCsv } from '../results/export';
 import { recommendExam, recommendPractical, recommendTheory, type LearningRecommendation } from '../results/recommend';
 
 const questionNames = {
@@ -46,7 +46,9 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
   const passedExams = exams.filter((item) => item.correct >= 48).length;
   const hasResults = theory.length + exams.length + practical.length > 0;
   const drafts = storage ? (Object.keys(questionNames) as PracticalQuestionId[]).map((id) => loadQuestionDraft(storage, id)).filter((draft) => draft !== null) : [];
-  const recommendations = [recommendPractical([...practical, ...drafts]), recommendTheory(theory), recommendExam(exams)].filter((item): item is LearningRecommendation => item !== null);
+  const practicalSessions = [...practical, ...drafts];
+  const hasErrorEvents = practicalSessions.some((session) => (session.errorEvents?.length ?? 0) > 0);
+  const recommendations = [recommendPractical(practicalSessions), recommendTheory(theory), recommendExam(exams)].filter((item): item is LearningRecommendation => item !== null);
   const openRecommendation = (item: LearningRecommendation) => {
     if (item.kind === 'practical' && item.questionId) onOpenPractical?.(item.questionId);
     if (item.kind === 'theory') onOpenTheory?.();
@@ -83,6 +85,7 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
       </div>
       <div className="results-export">
         <button type="button" className="primary" disabled={!hasResults || !storage} onClick={exportResults}>匯出學習成果 CSV</button>
+        <button type="button" disabled={!hasErrorEvents || !storage} onClick={() => downloadErrorEventsCsv(createErrorEventsCsv(practicalSessions))}>匯出術科錯誤明細 CSV</button>
         <small>{hasResults ? '可使用 Excel 開啟，方便整理論文資料。' : '完成至少一項練習後即可匯出。'}</small>
       </div>
     </div>
@@ -132,7 +135,7 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
 
     <section className="results-recommendations" aria-label="下一步練習建議">
       <h3>下一步練習建議</h3>
-      <p>根據這台電腦保存的錯題與接線檢查紀錄產生；術科詳細錯誤從更新後的檢查開始記錄。</p>
+      <p>根據這台電腦保存的錯題與實際嘗試過的接線產生；術科詳細錯誤從更新後的檢查開始記錄。</p>
       {recommendations.length === 0 ? <p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
         <h4>{item.title}</h4><p>{item.reason}</p>
         <button type="button" onClick={() => openRecommendation(item)}>{item.action}</button>

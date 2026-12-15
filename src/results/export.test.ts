@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PracticeRecord } from '../practical/session';
 import type { ExamResult } from '../theory/exam';
 import type { TheoryResult } from '../theory/records';
-import { createResultsCsv, downloadResultsCsv } from './export';
+import { createErrorEventsCsv, createResultsCsv, downloadResultsCsv } from './export';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -10,6 +10,19 @@ afterEach(() => {
 });
 
 describe('學習成果 CSV', () => {
+  it('匯出有實際接線嘗試的錯誤明細與分段', () => {
+    const csv = createErrorEventsCsv([{
+      questionId: 'b11-q2-internal-wireway-v5', startedAt: 1_000, wires: [], positions: {}, checkCount: 1,
+      errorCounts: { danger: 1, structure: 0, function: 0 }, hintCount: 0,
+      errorEvents: [{ checkedAt: 2_000, segmentId: null, kind: 'danger', area: '電源與接地', message: '電源兩側短接，禁止通電', terminals: ['nfb.T1', 'nfb.T2'] }],
+    }]);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain('練習狀態,題目,開始時間,檢查時間,分段,錯誤類型,錯誤區域,檢查訊息,端子');
+    expect(csv).toContain('進行中,第二題｜馬達正反轉');
+    expect(csv).toContain('危險,電源與接地');
+    expect(csv).toContain('nfb.T1、nfb.T2');
+  });
+
   it('匯出學科、模擬考與術科的完整紀錄', () => {
     const theory: TheoryResult[] = [{
       source: '007003A13', startedAt: 1_000, completedAt: 61_000,
