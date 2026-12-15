@@ -12,12 +12,14 @@ import type { LiquidLevelAction } from '../practical/q1/simulate';
 import type { FaultAlarmAction } from '../practical/q3/simulate';
 import type { AlternatingAction } from '../practical/q4/simulate';
 import { requiredElevatorChecks, type ElevatorAction } from '../practical/q5/simulate';
+import { requiredProximityChecks, type ProximityAction } from '../practical/q6/simulate';
 import type { Diagnostic, PracticalQuestion, PracticalQuestionId, Wire, WireColor } from '../practical/types';
 import { validatePracticalWiring } from '../practical/validate';
 import { LiquidLevelTaskPanel } from './LiquidLevelTaskPanel';
 import { FaultAlarmTaskPanel } from './FaultAlarmTaskPanel';
 import { AlternatingTaskPanel } from './AlternatingTaskPanel';
 import { ElevatorTaskPanel } from './ElevatorTaskPanel';
+import { ProximityTaskPanel } from './ProximityTaskPanel';
 import { PartsPanel } from './PartsPanel';
 import { TaskPanel } from './TaskPanel';
 import { Workspace } from './Workspace';
@@ -83,6 +85,8 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
           ? ['start', 'alternate-to-M2', 'alternate-to-M1', 'stop', 'trip1', 'trip2', 'reset1', 'reset2', 'panel-power', 'switch-a', 'switch-b', 'check-socket']
         : simulation.kind === 'elevator'
           ? requiredElevatorChecks
+        : simulation.kind === 'proximity-alternating'
+          ? requiredProximityChecks
         : ['forward', 'stop', 'reverse', 'interlock', 'trip'];
     if (!required.every((action) => simulation.state.tested.includes(action as never))) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
@@ -130,7 +134,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     })));
     setWires(referenceWires); setAnswerVisible(true); setSegmentComplete(false); resetCheck();
   };
-  const runAction = (action: MotorAction | LiquidLevelAction | FaultAlarmAction | AlternatingAction | ElevatorAction) => setSimulation((state) => nextPracticalSimulation(state, action, question, wires));
+  const runAction = (action: MotorAction | LiquidLevelAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction) => setSimulation((state) => nextPracticalSimulation(state, action, question, wires));
 
   const panelProps = {
     diagnostics, checked, segmentChecked, hintLevel, color, answerVisible, segment,
@@ -148,7 +152,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     <div className="practical-summary" aria-label="術科練習資訊">
       <strong>{question.title}</strong><span>{question.number >= 4 ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
-    <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{question.number === 4 ? '四' : '五'}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {question.number === 4 ? '41' : '52'}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, question.number === 4 ? 'b11-q4-official-layout.png' : 'b11-q5-official-layout.png')} alt={`第${question.number === 4 ? '四' : '五'}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
+    <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {({ 4: '41', 5: '52', 6: '63' } as const)[question.number as 4 | 5 | 6]}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, ({ 4: 'b11-q4-official-layout.png', 5: 'b11-q5-official-layout.png', 6: 'b11-q6-official-layout.png' } as const)[question.number as 4 | 5 | 6])} alt={`第${({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
     <PartsPanel question={question} />
     <Workspace question={question} wires={wires} color={color} answerVisible={answerVisible} onAddWire={addWire} onRemoveWire={(id) => { setWires((existing) => existing.filter((wire) => wire.id !== id)); setSegmentComplete(false); resetCheck(); }} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
     {simulation.kind === 'liquid-level'
@@ -159,6 +163,8 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
           ? <AlternatingTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
         : simulation.kind === 'elevator'
           ? <ElevatorTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
+        : simulation.kind === 'proximity-alternating'
+          ? <ProximityTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
         : <TaskPanel {...panelProps} motor={simulation.state} onMotorAction={(action) => runAction(action)} />}
     <div className="practice-footer" role="status">檢查 {checkCount} 次 · 錯誤 {errorCounts.danger + errorCounts.structure + errorCounts.function} 次 · 提示 {hintCount} 次 · 已完成 {historyCount} 次{storageWarning && <strong>　草稿內容損壞或題號不符，已從空白練習開始；本機儲存也可能無法保留。</strong>}</div>
   </>;

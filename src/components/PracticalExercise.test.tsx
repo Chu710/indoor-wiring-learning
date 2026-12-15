@@ -122,4 +122,21 @@ describe('多題術科練習', () => {
     expect(screen.getByText('教學練習完成')).toBeTruthy();
     expect(loadQuestionRecords(window.localStorage, 'b11-q5-elevator')).toHaveLength(1);
   }, 15_000);
+
+  it('可完成第六題近接開關交替啟停、過載與成果紀錄', () => {
+    render(<PracticalExercise questionId="b11-q6-proximity-alternating" />);
+    expect(screen.getByRole('img', { name: '第六題官方屋內線路與電機控制裝置工作圖' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '觸發近接開關 PC' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '載入教學參考接線（測試用）' }));
+    fireEvent.click(screen.getByRole('button', { name: '檢查教學接線' }));
+    expect(screen.getByText('與內建教學接線一致')).toBeTruthy();
+    for (const name of [
+      'COS 切換至 ON', '觸發近接開關 PC', '觸發近接開關 PC', '觸發近接開關 PC',
+      'COS 切換至 OFF', 'COS 切換至 ON', '觸發近接開關 PC',
+      '模擬積熱電驛跳脫', '積熱電驛復歸',
+      '分電盤通電', '三路開關 1', '三路開關 2', '測試專用插座',
+    ]) fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('教學練習完成')).toBeTruthy();
+    expect(loadQuestionRecords(window.localStorage, 'b11-q6-proximity-alternating')).toHaveLength(1);
+  }, 15_000);
 });

@@ -11,6 +11,7 @@ const questionNames = {
   'b11-q3-motor-fault-alarm': '第三題｜故障警報',
   'b11-q4-alternating-motors': '第四題｜自動交替',
   'b11-q5-elevator': '第五題｜簡易昇降機',
+  'b11-q6-proximity-alternating': '第六題｜近接開關交替啟停',
 } as const;
 
 function durationLabel(startedAt: number, completedAt: number) {
@@ -34,7 +35,8 @@ export function ResultsDashboard() {
   const third = storage ? loadQuestionRecords(storage, 'b11-q3-motor-fault-alarm') : [];
   const fourth = storage ? loadQuestionRecords(storage, 'b11-q4-alternating-motors') : [];
   const fifth = storage ? loadQuestionRecords(storage, 'b11-q5-elevator') : [];
-  const practical = [...first, ...second, ...third, ...fourth, ...fifth].sort((a, b) => b.completedAt - a.completedAt);
+  const sixth = storage ? loadQuestionRecords(storage, 'b11-q6-proximity-alternating') : [];
+  const practical = [...first, ...second, ...third, ...fourth, ...fifth, ...sixth].sort((a, b) => b.completedAt - a.completedAt);
   const bestTheory = theory.length ? Math.max(...theory.map((item) => item.score)) : null;
   const bestExam = exams.length ? Math.max(...exams.map((item) => item.score)) : null;
   const passedExams = exams.filter((item) => item.correct >= 48).length;
@@ -98,6 +100,11 @@ export function ResultsDashboard() {
       <article className="result-summary-card">
         <span>術科</span><h3>第五題｜簡易昇降機</h3>
         <strong>{practicalSummary(fifth)}</strong>
+        <small>依完成紀錄計算最快時間</small>
+      </article>
+      <article className="result-summary-card">
+        <span>術科</span><h3>第六題｜近接開關交替啟停</h3>
+        <strong>{practicalSummary(sixth)}</strong>
         <small>依完成紀錄計算最快時間</small>
       </article>
     </div>

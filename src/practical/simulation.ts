@@ -8,6 +8,8 @@ import { nextWiredAlternatingState } from './q4/circuit';
 import { initialAlternatingState, type AlternatingAction, type AlternatingState } from './q4/simulate';
 import { nextWiredElevatorState } from './q5/circuit';
 import { initialElevatorState, type ElevatorAction, type ElevatorState } from './q5/simulate';
+import { nextWiredProximityState } from './q6/circuit';
+import { initialProximityState, type ProximityAction, type ProximityState } from './q6/simulate';
 import type { PracticalQuestion, Wire } from './types';
 
 export type PracticalSimulation =
@@ -15,14 +17,16 @@ export type PracticalSimulation =
   | { kind: 'reverse-motor'; state: MotorState }
   | { kind: 'fault-alarm'; state: FaultAlarmState }
   | { kind: 'alternating-motors'; state: AlternatingState }
-  | { kind: 'elevator'; state: ElevatorState };
-export type PracticalSimulationAction = LiquidLevelAction | MotorAction | FaultAlarmAction | AlternatingAction | ElevatorAction;
+  | { kind: 'elevator'; state: ElevatorState }
+  | { kind: 'proximity-alternating'; state: ProximityState };
+export type PracticalSimulationAction = LiquidLevelAction | MotorAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction;
 
 export function initialPracticalSimulation(question: PracticalQuestion): PracticalSimulation {
   if (question.simulatorKind === 'liquid-level') return { kind: 'liquid-level', state: initialLiquidLevelState };
   if (question.simulatorKind === 'fault-alarm') return { kind: 'fault-alarm', state: initialFaultAlarmState };
   if (question.simulatorKind === 'alternating-motors') return { kind: 'alternating-motors', state: initialAlternatingState };
   if (question.simulatorKind === 'elevator') return { kind: 'elevator', state: initialElevatorState };
+  if (question.simulatorKind === 'proximity-alternating') return { kind: 'proximity-alternating', state: initialProximityState };
   return { kind: 'reverse-motor', state: initialMotorState };
 }
 
@@ -41,6 +45,9 @@ export function nextPracticalSimulation(simulation: PracticalSimulation, action:
   }
   if (simulation.kind === 'elevator' && question.simulatorKind === 'elevator') {
     return { kind: 'elevator', state: nextWiredElevatorState(simulation.state, action as ElevatorAction, question, wires) };
+  }
+  if (simulation.kind === 'proximity-alternating' && question.simulatorKind === 'proximity-alternating') {
+    return { kind: 'proximity-alternating', state: nextWiredProximityState(simulation.state, action as ProximityAction, question, wires) };
   }
   return initialPracticalSimulation(question);
 }
