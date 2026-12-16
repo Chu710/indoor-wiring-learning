@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { b11Question } from './b11/question';
-import { loadQuestionDraft, loadQuestionRecords } from './practical/session';
+import { draftKey, loadQuestionDraft, loadQuestionRecords } from './practical/session';
 import { motorTheoryQuestions } from './theory/questions';
 import { loadTheoryResults } from './theory/records';
 
@@ -10,6 +10,20 @@ afterEach(cleanup);
 beforeEach(() => { window.localStorage.clear(); window.history.replaceState(null, '', '#practical'); });
 
 describe('B11 practice screen', () => {
+  it('shows the top practice recommendation on entry and opens its question', () => {
+    const questionId = 'b11-q1-liquid-level';
+    window.localStorage.setItem(draftKey(questionId), JSON.stringify({
+      questionId, startedAt: 1, wires: [{ id: 'w1', from: 'supply.A', to: 'nfb.L1', color: 'red', createdAt: 2 }],
+      positions: {}, checkCount: 1, errorCounts: { danger: 0, structure: 1, function: 0 }, hintCount: 0,
+      errorEvents: [{ checkedAt: 3, segmentId: null, kind: 'structure', area: '電源或負載', message: '必要接線尚未完成', terminals: ['supply.A', 'nfb.L1'] }],
+    }));
+    render(<App />);
+    const recommendation = screen.getByRole('complementary', { name: '優先練習建議' });
+    expect(within(recommendation).getByText(/建議先練：重練第1題/)).toBeTruthy();
+    fireEvent.click(within(recommendation).getByRole('button', { name: '前往第1題' }));
+    expect(screen.getByRole('button', { name: '第一題｜液位控制' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('opens the learning results dashboard from the main navigation', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '學習成果' }));

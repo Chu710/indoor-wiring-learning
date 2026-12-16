@@ -1,9 +1,9 @@
 import { practicalQuestions } from '../practical/questions';
-import type { Draft, PracticeRecord } from '../practical/session';
+import { loadQuestionDraft, loadQuestionRecords, type Draft, type PracticeRecord } from '../practical/session';
 import type { PracticalQuestionId } from '../practical/types';
-import { examQuestions, type ExamResult } from '../theory/exam';
+import { examQuestions, loadExamResults, type ExamResult } from '../theory/exam';
 import { motorTheoryQuestions } from '../theory/questions';
-import type { TheoryResult } from '../theory/records';
+import { loadTheoryResults, type TheoryResult } from '../theory/records';
 
 export interface LearningRecommendation {
   kind: 'practical' | 'theory' | 'exam';
@@ -60,4 +60,17 @@ export function recommendExam(results: ExamResult[]): LearningRecommendation | n
   if (!top) return null;
   const question = examQuestions[top[0]];
   return { kind: 'exam', title: `複習模擬考第 ${top[0] + 1} 題`, reason: `最近的模擬考中答錯 ${top[1]} 次（官方題號 ${question.sourceNumber}）。對照原題與解析後，再進行模擬考。`, action: '前往 80 題模擬考', evidence: top[1] };
+}
+
+export function priorityRecommendation(storage: Storage): LearningRecommendation | null {
+  const sessions = practicalQuestions.flatMap((question) => [
+    ...loadQuestionRecords(storage, question.id),
+    loadQuestionDraft(storage, question.id),
+  ]).filter((session): session is Draft | PracticeRecord => session !== null);
+  const options = [
+    recommendPractical(sessions),
+    recommendTheory(loadTheoryResults(storage)),
+    recommendExam(loadExamResults(storage)),
+  ].filter((item): item is LearningRecommendation => item !== null);
+  return options.sort((a, b) => b.evidence - a.evidence)[0] ?? null;
 }
