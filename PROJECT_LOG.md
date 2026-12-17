@@ -1,6 +1,8 @@
 # 室內配線丙級學習網站｜開發紀錄與 GitHub 使用教學
 
 最後更新：2026 年 11 月 24 日
+
+> 這是初期開發紀錄。之後每次更新的版本、問題、解法與部署狀態請看 [CHANGELOG.md](CHANGELOG.md)；本文件的「目前」描述以 2026 年 11 月 24 日為準。
 專案位置：`C:\Users\User\Tool-Robot\indoor-wiring-learning`
 
 ## 一、專案簡介

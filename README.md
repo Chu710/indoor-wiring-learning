@@ -4,6 +4,8 @@
 
 線上版本：<https://chu710.github.io/indoor-wiring-learning/>
 
+每次更新的問題、解法、驗證與上線狀態記在 [版本控制與問題解決紀錄](CHANGELOG.md)。
+
 ## 啟動
 
 安裝 Node.js 20.19 以上與 pnpm 後，在本資料夾執行：
