@@ -32,6 +32,8 @@
 
 ### 2026/12/14–12/20
 
+**2026-12-19 免費雲端部署：**使用者同意免費部署並親自授權 Cloudflare Wrangler，確認為指定的 `a17100171@gmail.com` 帳號。只授予帳戶與使用者讀取、Worker 腳本寫入權限；將 Worker 部署至 `indoor-wiring-gemini.indoor-wiring-learning.workers.dev`，並把既有 Gemini 金鑰存入 Worker secret。第一次部署因相容日期比 Cloudflare 當天晚一天失敗，改為當天日期後成功；網站改用該公開端點。新網址剛部署時 HTTPS 暫時握手失敗，稍後恢復；實測正式來源可取得 Gemini 中文解說，其他來源收到 403。網站 169 項測試與正式建置通過。沒有啟用付費方案；公開網站的頁面操作仍待 GitHub Pages 更新後驗證。
+
 **2026-12-19 跨裝置 Gemini 解說準備：**使用者希望在筆電開公開網站向老師示範，不依賴桌機本機服務。新增 Cloudflare Worker 後端、來源與輸入檢查、每個來源與整體請求頻率限制，金鑰設計為 Worker secret；成果頁在設定公開端點後顯示 Gemini 按鈕，沒有本機練習紀錄時提供明確標為示範資料的範例。GitHub Pages 建置流程預留公開端點變數。完整 169 項測試、正式建置、Worker 本機打包，以及鎖定檔安裝均通過。**尚未登入 Cloudflare、上傳金鑰或部署 Worker；公開網站目前仍無 Gemini 按鈕。**Cloudflare 登入指令遭自動審核擋下，須使用者明確授權帳戶權限後才能繼續。
 
 **Gemini Free tier 本機解說：**使用者在 Google AI Studio 截圖確認專案標示 Free tier。將本機解說後端由 OpenAI Responses API 改為 Gemini generateContent；使用 `GEMINI_API_KEY` 環境變數保管金鑰，預設 `gemini-3.5-flash-lite`，額度或速率超限時顯示清楚提示。成果頁按鈕與 README 同步更新。公開 GitHub Pages 仍只提供規則式推薦，因為本機後端不能供公開網站使用。`node --check`、正式建置及 13 項相關測試通過；因尚未取得使用者私密金鑰，未執行真實模型呼叫。

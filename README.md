@@ -43,7 +43,7 @@ pnpm.cmd dev
 
 本機開發版可使用 `server/ai.mjs`：先從 Google AI Studio 複製 API 金鑰，雙擊根目錄的 `setup-gemini-key.cmd`，本人在遮蔽輸入視窗貼上並按「儲存」。關閉並重新開啟終端機後，於本資料夾另外執行 `pnpm.cmd ai`；網站仍由 `pnpm.cmd dev` 啟動。本機服務只監聽 `127.0.0.1`。
 
-公開網站需要另一個雲端後端。`server/worker.mjs` 是 Cloudflare Worker 版本；`GEMINI_API_KEY` 須設定為 Worker 的加密 secret，並把 Worker 的 `/explain` 網址填入建置變數 `VITE_PUBLIC_AI_ENDPOINT`。GitHub Actions 從儲存庫變數 `PUBLIC_AI_ENDPOINT` 取得該網址。前端建置變數只能放公開的服務網址，**絕不能放 API 金鑰**。Worker 限制可呼叫的網站、輸入長度與呼叫頻率；頻率限制是近似值，Gemini Free tier 也有自己的額度。未設定 Worker 網址時，公開網站不顯示 Gemini 按鈕，原本的練習推薦仍可使用。
+公開網站使用 Cloudflare Worker `server/worker.mjs` 提供 Gemini 解說，預設端點為 <https://indoor-wiring-gemini.indoor-wiring-learning.workers.dev/explain>。`GEMINI_API_KEY` 已存為 Worker secret，不會放在網站程式碼；若日後更換部署網址，可用建置變數 `VITE_PUBLIC_AI_ENDPOINT` 覆蓋，GitHub Actions 從儲存庫變數 `PUBLIC_AI_ENDPOINT` 取得該網址。前端建置變數只能放公開的服務網址，**絕不能放 API 金鑰**。Worker 限制可呼叫的網站、輸入長度與呼叫頻率；頻率限制是近似值，Gemini Free tier 也有自己的額度。2026-12-19 已實測 Worker 回傳中文解說，非本站來源被拒絕；若服務暫時失敗，原本的練習推薦仍可使用。
 
 ## 範圍與限制
 

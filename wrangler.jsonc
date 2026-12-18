@@ -1,7 +1,7 @@
 {
   "name": "indoor-wiring-gemini",
   "main": "server/worker.mjs",
-  "compatibility_date": "2026-12-19",
+  "compatibility_date": "2026-12-18",
   "workers_dev": true,
   "ratelimits": [
     {

@@ -16,7 +16,9 @@ const questionNames = {
   'b11-q6-proximity-alternating': '第六題｜近接開關交替啟停',
 } as const;
 
-const aiEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:8787/explain' : '');
+const aiEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim() || (import.meta.env.DEV
+  ? 'http://127.0.0.1:8787/explain'
+  : 'https://indoor-wiring-gemini.indoor-wiring-learning.workers.dev/explain');
 const demoRecommendation: LearningRecommendation = {
   kind: 'practical',
   title: '示範：複習第二題的正反轉互鎖',
