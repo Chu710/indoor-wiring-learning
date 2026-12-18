@@ -32,6 +32,8 @@
 
 ### 2026/12/14–12/20
 
+**2026-12-19 跨裝置 Gemini 解說準備：**使用者希望在筆電開公開網站向老師示範，不依賴桌機本機服務。新增 Cloudflare Worker 後端、來源與輸入檢查、每個來源與整體請求頻率限制，金鑰設計為 Worker secret；成果頁在設定公開端點後顯示 Gemini 按鈕，沒有本機練習紀錄時提供明確標為示範資料的範例。GitHub Pages 建置流程預留公開端點變數。完整 169 項測試、正式建置、Worker 本機打包，以及鎖定檔安裝均通過。**尚未登入 Cloudflare、上傳金鑰或部署 Worker；公開網站目前仍無 Gemini 按鈕。**Cloudflare 登入指令遭自動審核擋下，須使用者明確授權帳戶權限後才能繼續。
+
 **Gemini Free tier 本機解說：**使用者在 Google AI Studio 截圖確認專案標示 Free tier。將本機解說後端由 OpenAI Responses API 改為 Gemini generateContent；使用 `GEMINI_API_KEY` 環境變數保管金鑰，預設 `gemini-3.5-flash-lite`，額度或速率超限時顯示清楚提示。成果頁按鈕與 README 同步更新。公開 GitHub Pages 仍只提供規則式推薦，因為本機後端不能供公開網站使用。`node --check`、正式建置及 13 項相關測試通過；因尚未取得使用者私密金鑰，未執行真實模型呼叫。
 
 **優先練習建議排版修正：**建議卡片原本落在三欄版面的左側窄欄，造成標題與說明逐字換行，也留下大片空白。將卡片改為橫跨三欄，電腦版讓文字與按鈕分列，手機版改為上下排列。`pnpm.cmd build` 與 `src/App.test.tsx` 的 11 項測試通過。

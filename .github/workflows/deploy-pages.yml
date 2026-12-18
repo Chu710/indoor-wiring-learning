@@ -40,6 +40,8 @@ jobs:
         run: pnpm test
 
       - name: Build website
+        env:
+          VITE_PUBLIC_AI_ENDPOINT: ${{ vars.PUBLIC_AI_ENDPOINT }}
         run: pnpm build
 
       - name: Configure GitHub Pages

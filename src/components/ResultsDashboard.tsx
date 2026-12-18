@@ -16,6 +16,16 @@ const questionNames = {
   'b11-q6-proximity-alternating': '第六題｜近接開關交替啟停',
 } as const;
 
+const aiEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim() || (import.meta.env.DEV ? 'http://127.0.0.1:8787/explain' : '');
+const demoRecommendation: LearningRecommendation = {
+  kind: 'practical',
+  title: '示範：複習第二題的正反轉互鎖',
+  reason: '這是展示用範例，沒有代表使用者真的答錯；請說明互鎖觀念並提醒核對官方圖面。',
+  action: '前往第二題',
+  questionId: 'b11-q2-internal-wireway-v5',
+  evidence: 0,
+};
+
 function durationLabel(startedAt: number, completedAt: number) {
   const seconds = Math.max(1, Math.round((completedAt - startedAt) / 1000));
   if (seconds < 60) return `${seconds} 秒`;
@@ -57,11 +67,11 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
   const explainRecommendation = async (item: LearningRecommendation) => {
     setLoadingExplanation(item.kind);
     try {
-      const response = await fetch('http://127.0.0.1:8787/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: item.title, reason: item.reason }) });
+      const response = await fetch(aiEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: item.title, reason: item.reason }) });
       const data: { explanation?: string; error?: string } = await response.json();
       setExplanation((current) => ({ ...current, [item.kind]: response.ok ? data.explanation ?? '未取得說明' : data.error ?? '無法取得說明' }));
     } catch {
-      setExplanation((current) => ({ ...current, [item.kind]: '本機 Gemini 解說服務尚未啟動。推薦練習仍可正常使用。' }));
+      setExplanation((current) => ({ ...current, [item.kind]: 'Gemini 解說服務暫時無法連線。推薦練習仍可正常使用。' }));
     } finally { setLoadingExplanation(null); }
   };
 
@@ -136,10 +146,10 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
     <section className="results-recommendations" aria-label="下一步練習建議">
       <h3>下一步練習建議</h3>
       <p>根據這台電腦保存的錯題與實際嘗試過的接線產生；術科詳細錯誤從更新後的檢查開始記錄。</p>
-      {recommendations.length === 0 ? <p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
+      {recommendations.length === 0 ? <><p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p>{aiEndpoint && <article className="recommendation-card"><h4>{demoRecommendation.title}</h4><p>{demoRecommendation.reason}</p><button type="button" disabled={loadingExplanation === demoRecommendation.kind} onClick={() => void explainRecommendation(demoRecommendation)}>{loadingExplanation === demoRecommendation.kind ? '正在產生解說…' : '試用 Gemini 解說（示範資料）'}</button>{explanation[demoRecommendation.kind] && <p role="status">{explanation[demoRecommendation.kind]}</p>}</article>}</> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
         <h4>{item.title}</h4><p>{item.reason}</p>
         <button type="button" onClick={() => openRecommendation(item)}>{item.action}</button>
-        {import.meta.env.DEV && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 Gemini 解說（本機）'}</button>}
+        {aiEndpoint && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 Gemini 解說'}</button>}
         {explanation[item.kind] && <p role="status">{explanation[item.kind]}</p>}
       </article>)}</div>}
     </section>

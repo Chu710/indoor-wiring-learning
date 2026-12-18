@@ -2,3 +2,4 @@ packages:
   - .
 allowBuilds:
   esbuild: true
+  workerd@1.20261210.1: true
