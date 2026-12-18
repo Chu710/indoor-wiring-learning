@@ -32,6 +32,8 @@
 
 ### 2026/12/14–12/20
 
+**Gemini Free tier 本機解說：**使用者在 Google AI Studio 截圖確認專案標示 Free tier。將本機解說後端由 OpenAI Responses API 改為 Gemini generateContent；使用 `GEMINI_API_KEY` 環境變數保管金鑰，預設 `gemini-3.5-flash-lite`，額度或速率超限時顯示清楚提示。成果頁按鈕與 README 同步更新。公開 GitHub Pages 仍只提供規則式推薦，因為本機後端不能供公開網站使用。`node --check`、正式建置及 13 項相關測試通過；因尚未取得使用者私密金鑰，未執行真實模型呼叫。
+
 **優先練習建議排版修正：**建議卡片原本落在三欄版面的左側窄欄，造成標題與說明逐字換行，也留下大片空白。將卡片改為橫跨三欄，電腦版讓文字與按鈕分列，手機版改為上下排列。`pnpm.cmd build` 與 `src/App.test.tsx` 的 11 項測試通過。
 
 **2026-12-17 訪談題綱精簡：**依使用者要求，Word 版改為只保留學習者 8 題及教師／專家 5 題；移除流程、說明、追問與文獻資訊。原完整執行稿仍保留於 Markdown 文件。

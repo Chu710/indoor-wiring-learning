@@ -61,7 +61,7 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
       const data: { explanation?: string; error?: string } = await response.json();
       setExplanation((current) => ({ ...current, [item.kind]: response.ok ? data.explanation ?? '未取得說明' : data.error ?? '無法取得說明' }));
     } catch {
-      setExplanation((current) => ({ ...current, [item.kind]: '本機 AI 解說服務尚未啟動。推薦練習仍可正常使用。' }));
+      setExplanation((current) => ({ ...current, [item.kind]: '本機 Gemini 解說服務尚未啟動。推薦練習仍可正常使用。' }));
     } finally { setLoadingExplanation(null); }
   };
 
@@ -139,7 +139,7 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
       {recommendations.length === 0 ? <p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
         <h4>{item.title}</h4><p>{item.reason}</p>
         <button type="button" onClick={() => openRecommendation(item)}>{item.action}</button>
-        {import.meta.env.DEV && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 AI 解說'}</button>}
+        {import.meta.env.DEV && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 Gemini 解說（本機）'}</button>}
         {explanation[item.kind] && <p role="status">{explanation[item.kind]}</p>}
       </article>)}</div>}
     </section>
