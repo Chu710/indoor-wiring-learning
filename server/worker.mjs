@@ -47,16 +47,24 @@ export async function handleRequest(request, env) {
   if (!globalLimit.success) return json({ error: '目前使用人數較多，請稍後再試。' }, 429, origin);
 
   try {
-    const api = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: '你是室內配線丙級練習網站的中文學習助理。只根據提供的練習建議，寫一段不超過100字的複習說明。不要編造端子號、實體接線操作或宣稱已完成安全驗證。提醒以官方圖面與現場器材核對。' }] },
-        contents: [{ role: 'user', parts: [{ text: `練習建議：${input.title}\n網站統計原因：${input.reason}` }] }],
-        generationConfig: { maxOutputTokens: 300 },
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
+    let api;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        api = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: '你是室內配線丙級練習網站的中文學習助理。只根據提供的練習建議，寫一段不超過100字的複習說明。不要編造端子號、實體接線操作或宣稱已完成安全驗證。提醒以官方圖面與現場器材核對。' }] },
+            contents: [{ role: 'user', parts: [{ text: `練習建議：${input.title}\n網站統計原因：${input.reason}` }] }],
+            generationConfig: { maxOutputTokens: 300 },
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        break;
+      } catch (error) {
+        if (attempt === 1) throw error;
+      }
+    }
     if (api.status === 429) return json({ error: 'Gemini 免費額度已達上限，請稍後再試。' }, 429, origin);
     if (!api.ok) return json({ error: 'Gemini 暫時無法使用。' }, 502, origin);
     const data = await api.json();
@@ -64,7 +72,7 @@ export async function handleRequest(request, env) {
     if (!explanation) return json({ error: 'Gemini 沒有傳回解說。' }, 502, origin);
     return json({ explanation }, 200, origin);
   } catch {
-    return json({ error: 'Gemini 連線失敗，請稍後再試。' }, 502, origin);
+    return json({ error: 'AI 教學服務連線暫時不穩，請稍後再試。' }, 502, origin);
   }
 }
 

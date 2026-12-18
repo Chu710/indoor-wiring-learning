@@ -57,4 +57,15 @@ describe('public Gemini endpoint', () => {
     expect(body.explanation).toBe('請先複習相關觀念。');
     expect(JSON.stringify(body)).not.toContain('test-key');
   });
+
+  it('retries once when the Gemini connection fails temporarily', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('temporary network failure'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '請先對照官方圖面。' }] } }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await handleRequest(request({ title: '複習配線', reason: '端子接錯' }), env());
+    expect(response.status).toBe(200);
+    expect((await response.json()).explanation).toBe('請先對照官方圖面。');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

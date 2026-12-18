@@ -73,7 +73,7 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
       const data: { explanation?: string; error?: string } = await response.json();
       setExplanation((current) => ({ ...current, [item.kind]: response.ok ? data.explanation ?? '未取得說明' : data.error ?? '無法取得說明' }));
     } catch {
-      setExplanation((current) => ({ ...current, [item.kind]: 'Gemini 解說服務暫時無法連線。推薦練習仍可正常使用。' }));
+      setExplanation((current) => ({ ...current, [item.kind]: 'AI 教學服務暫時無法連線，請稍後再試。推薦練習仍可正常使用。' }));
     } finally { setLoadingExplanation(null); }
   };
 
@@ -148,10 +148,10 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
     <section className="results-recommendations" aria-label="下一步練習建議">
       <h3>下一步練習建議</h3>
       <p>根據這台電腦保存的錯題與實際嘗試過的接線產生；術科詳細錯誤從更新後的檢查開始記錄。</p>
-      {recommendations.length === 0 ? <><p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p>{aiEndpoint && <article className="recommendation-card"><h4>{demoRecommendation.title}</h4><p>{demoRecommendation.reason}</p><button type="button" disabled={loadingExplanation === demoRecommendation.kind} onClick={() => void explainRecommendation(demoRecommendation)}>{loadingExplanation === demoRecommendation.kind ? '正在產生解說…' : '試用 Gemini 解說（示範資料）'}</button>{explanation[demoRecommendation.kind] && <p role="status">{explanation[demoRecommendation.kind]}</p>}</article>}</> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
+      {recommendations.length === 0 ? <><p>目前沒有錯誤紀錄。完成一次接線檢查或學科測驗後，這裡會顯示建議。</p>{aiEndpoint && <article className="recommendation-card"><h4>{demoRecommendation.title}</h4><p>{demoRecommendation.reason}</p><button type="button" disabled={loadingExplanation === demoRecommendation.kind} onClick={() => void explainRecommendation(demoRecommendation)}>{loadingExplanation === demoRecommendation.kind ? 'AI 正在整理教學指引…' : '試用 AI 教學指引（示範資料）'}</button>{explanation[demoRecommendation.kind] && <p role="status">{explanation[demoRecommendation.kind]}</p>}</article>}</> : <div className="recommendation-grid">{recommendations.map((item) => <article className="recommendation-card" key={item.kind}>
         <h4>{item.title}</h4><p>{item.reason}</p>
         <button type="button" onClick={() => openRecommendation(item)}>{item.action}</button>
-        {aiEndpoint && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? '正在產生解說…' : '請 Gemini 解說'}</button>}
+        {aiEndpoint && <button type="button" disabled={loadingExplanation === item.kind} onClick={() => void explainRecommendation(item)}>{loadingExplanation === item.kind ? 'AI 正在整理教學指引…' : '查看 AI 教學指引'}</button>}
         {explanation[item.kind] && <p role="status">{explanation[item.kind]}</p>}
       </article>)}</div>}
     </section>
