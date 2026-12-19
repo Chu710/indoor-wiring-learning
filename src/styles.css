@@ -17,6 +17,10 @@ h1 { margin: 5px 0; font-size: 23px; }
 h2 { margin: 0 0 12px; font-size: 18px; }
 h3 { margin: 20px 0 8px; font-size: 16px; }
 .header-meta { text-align: right; display: grid; gap: 4px; }
+.account-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.account-controls button { min-height: 36px; }
+.account-controls small { flex-basis: 100%; color: #ffcf9d; }
+.account-loading { max-width: 700px; margin: 50px auto; padding: 24px; border: 1px solid #416384; border-radius: 12px; background: #10243d; text-align: center; }
 .header-meta span { color: #76dfb7; font-size: 14px; }
 .header-meta strong { font-size: 26px; font-variant-numeric: tabular-nums; }
 .mode-nav { display: flex; gap: 6px; justify-content: flex-end; }
@@ -175,7 +179,7 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .storage-warning { color: #ffb0a9; }
 @media(max-width: 1100px) { .app-shell { grid-template-columns: 170px minmax(420px,1fr) 230px; gap: 8px; padding: 8px; } }
 @media(max-width: 900px) { .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media(max-width: 700px) { .theory-intro { display: block; } .exam-rules-grid { grid-template-columns: repeat(2,1fr); } .theory-card { padding: 16px; } .mode-nav { justify-content: flex-start; flex-wrap: wrap; } header { align-items: flex-start; gap: 12px; flex-direction: column; } .header-meta { text-align: left; } .results-page { padding: 16px; } .results-intro { display: block; } .results-export { margin-top: 18px; } .results-grid { grid-template-columns: 1fr; } }
+@media(max-width: 700px) { .theory-intro { display: block; } .exam-rules-grid { grid-template-columns: repeat(2,1fr); } .theory-card { padding: 16px; } .mode-nav { justify-content: flex-start; flex-wrap: wrap; } header { align-items: flex-start; gap: 12px; flex-direction: column; } .header-meta { text-align: left; } .account-controls { justify-content: flex-start; } .results-page { padding: 16px; } .results-intro { display: block; } .results-export { margin-top: 18px; } .results-grid { grid-template-columns: 1fr; } }
 @media(max-width: 700px) {
   .app-shell { display: flex; flex-direction: column; gap: 8px; padding: 8px; min-width: 0; }
   .app-shell > * { min-width: 0; }

@@ -2,4 +2,6 @@ packages:
   - .
 allowBuilds:
   esbuild: true
+  '@firebase/util@1.15.4': true
+  protobufjs@7.6.6: true
   workerd@1.20261210.1: true

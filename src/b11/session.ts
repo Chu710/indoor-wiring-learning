@@ -1,5 +1,6 @@
 import type { Wire } from './types';
 import type { MotorAction } from './simulate';
+import { accountStorage } from '../account/storage';
 
 export {
   appendQuestionRecord,
@@ -76,5 +77,5 @@ export function appendRecord(storage: Storage, record: PracticeRecord): boolean 
 }
 
 export function getBrowserStorage(accessor: () => Storage): Storage | null {
-  try { return accessor(); } catch { return null; }
+  try { return accountStorage(accessor()); } catch { return null; }
 }

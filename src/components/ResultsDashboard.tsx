@@ -43,7 +43,7 @@ function practicalErrors(record: PracticeRecord) {
   return record.errorCounts.danger + record.errorCounts.structure + record.errorCounts.function;
 }
 
-export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: { onOpenPractical?: (id: PracticalQuestionId) => void; onOpenTheory?: () => void; onOpenExam?: () => void }) {
+export function ResultsDashboard({ cloudAccount = false, onOpenPractical, onOpenTheory, onOpenExam }: { cloudAccount?: boolean; onOpenPractical?: (id: PracticalQuestionId) => void; onOpenTheory?: () => void; onOpenExam?: () => void }) {
   const [storage] = useState(() => getBrowserStorage(() => window.localStorage));
   const [explanation, setExplanation] = useState<Record<string, string>>({});
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null);
@@ -94,9 +94,9 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
   return <section className="results-page" aria-label="學習成果">
     <div className="results-intro">
       <div className="results-intro-copy">
-        <p className="eyebrow">室內配線丙級｜本機學習紀錄</p>
+        <p className="eyebrow">室內配線丙級｜{cloudAccount ? '帳號學習紀錄' : '本機學習紀錄'}</p>
         <h2>學習成果總覽</h2>
-        <p>集中查看學科成績與術科練習表現。資料只保存在這台電腦的瀏覽器中，適合用來比較練習前後的進步。</p>
+        <p>集中查看學科成績與術科練習表現。{cloudAccount ? '目前已登入 Google 帳號，紀錄會同步到帳號，方便跨裝置查看。' : '資料只保存在這台裝置的瀏覽器中；登入後可將新紀錄同步到帳號。'}</p>
       </div>
       <div className="results-export">
         <button type="button" className="primary" disabled={!hasResults || !storage} onClick={exportResults}>匯出學習成果 CSV</button>

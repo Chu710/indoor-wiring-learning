@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Firestore } from 'firebase/firestore';
+import { accountStorage, setActiveAccount } from './storage';
+import { AccountSync } from './sync';
+
+const backend = vi.hoisted(() => ({ items: new Map<string, { key: string; value: string; updatedAt: number }>() }));
+vi.mock('firebase/firestore', () => ({
+  collection: (_db: unknown, ...parts: string[]) => ({ path: parts.join('/') }),
+  doc: (_db: unknown, ...parts: string[]) => ({ path: parts.join('/') }),
+  getDocs: async (ref: { path: string }) => ({ docs: [...backend.items.entries()].filter(([path]) => path.startsWith(ref.path + '/')).map(([path, value]) => ({ id: path.split('/').at(-1), data: () => value })) }),
+  setDoc: async (ref: { path: string }, value: { key: string; value: string; updatedAt: number }) => { backend.items.set(ref.path, value); },
+  deleteDoc: async (ref: { path: string }) => { backend.items.delete(ref.path); },
+  runTransaction: async (_db: unknown, callback: (tx: unknown) => Promise<unknown>) => callback({
+    get: async (ref: { path: string }) => ({ exists: () => backend.items.has(ref.path), data: () => backend.items.get(ref.path) }),
+    set: (ref: { path: string }, value: { key: string; value: string; updatedAt: number }) => { backend.items.set(ref.path, value); },
+  }),
+}));
+
+beforeEach(() => { window.localStorage.clear(); backend.items.clear(); setActiveAccount(null); });
+
+describe('雲端帳號同步', () => {
+  it('登入時合併兩台裝置的完成紀錄，再把新增結果寫回帳號', async () => {
+    const key = 'practical-records-v2';
+    const a = { questionId: 'q1', startedAt: 1, completedAt: 2 };
+    const b = { questionId: 'q2', startedAt: 3, completedAt: 4 };
+    backend.items.set('users/user-a/items/0', { key, value: JSON.stringify([a]), updatedAt: 10 });
+    accountStorage(window.localStorage, 'user-a').setItem(key, JSON.stringify([b]));
+    const sync = new AccountSync({} as Firestore, 'user-a', window.localStorage, () => {});
+    await sync.start();
+    expect(JSON.parse(accountStorage(window.localStorage, 'user-a').getItem(key)!)).toEqual([a, b]);
+    expect(JSON.parse(backend.items.get('users/user-a/items/0')!.value)).toEqual([a, b]);
+    const c = { questionId: 'q3', startedAt: 5, completedAt: 6 };
+    accountStorage(window.localStorage, 'user-a').setItem(key, JSON.stringify([a, b, c]));
+    await sync.flush();
+    expect(JSON.parse(backend.items.get('users/user-a/items/0')!.value)).toEqual([a, b, c]);
+    sync.close();
+  });
+
+  it('雲端草稿可讀回，但不會進入另一個帳號', async () => {
+    backend.items.set('users/user-a/items/1', { key: 'practical-draft-v2:b11-q1-liquid-level', value: '{"startedAt":1}', updatedAt: 10 });
+    const sync = new AccountSync({} as Firestore, 'user-a', window.localStorage, () => {});
+    await sync.start();
+    expect(accountStorage(window.localStorage, 'user-a').getItem('practical-draft-v2:b11-q1-liquid-level')).toBe('{"startedAt":1}');
+    expect(accountStorage(window.localStorage, 'user-b').getItem('practical-draft-v2:b11-q1-liquid-level')).toBeNull();
+    sync.close();
+  });
+});
