@@ -6,6 +6,7 @@ import { loadExamResults } from '../theory/exam';
 import { loadTheoryResults } from '../theory/records';
 import { createErrorEventsCsv, createResultsCsv, downloadErrorEventsCsv, downloadResultsCsv } from '../results/export';
 import { recommendExam, recommendPractical, recommendTheory, type LearningRecommendation } from '../results/recommend';
+import { LearningAgent } from './LearningAgent';
 
 const questionNames = {
   'b11-q1-liquid-level': '第一題｜液位控制',
@@ -19,6 +20,8 @@ const questionNames = {
 const aiEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim() || (import.meta.env.DEV
   ? 'http://127.0.0.1:8787/explain'
   : 'https://indoor-wiring-gemini.indoor-wiring-learning.workers.dev/explain');
+const agentEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim().replace(/\/explain$/, '/agent/plan')
+  || 'https://indoor-wiring-gemini.indoor-wiring-learning.workers.dev/agent/plan';
 const demoRecommendation: LearningRecommendation = {
   kind: 'practical',
   title: '示範：複習第二題的正反轉互鎖',
@@ -144,6 +147,8 @@ export function ResultsDashboard({ onOpenPractical, onOpenTheory, onOpenExam }: 
         <small>依完成紀錄計算最快時間</small>
       </article>
     </div>
+
+    <LearningAgent storage={storage} endpoint={agentEndpoint} onOpenPractical={onOpenPractical} onOpenTheory={onOpenTheory} onOpenExam={onOpenExam} />
 
     <section className="results-recommendations" aria-label="下一步練習建議">
       <h3>下一步練習建議</h3>

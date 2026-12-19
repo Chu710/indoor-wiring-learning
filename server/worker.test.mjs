@@ -8,6 +8,9 @@ const request = (body, headers = {}) => new Request('https://example.workers.dev
   headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
   body: JSON.stringify(body),
 });
+const planRequest = (body) => new Request('https://example.workers.dev/agent/plan', {
+  method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
 const env = () => ({ GEMINI_API_KEY: 'test-key', AI_RATE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) }, AI_GLOBAL_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) } });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -67,5 +70,21 @@ describe('public Gemini endpoint', () => {
     expect(response.status).toBe(200);
     expect((await response.json()).explanation).toBe('請先對照官方圖面。');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets Gemini choose only one of the supplied practice tasks', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"choiceIndex":1,"guidance":"先練習學科錯題，再核對解析。"}' }] } }] }), { status: 200 })));
+    const response = await handleRequest(planRequest({ options: [
+      { kind: 'practical', title: '第一題接線', reason: '一處錯誤', evidence: 1 },
+      { kind: 'theory', title: '學科錯題', reason: '錯了兩次', evidence: 2 },
+    ] }), env());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ choiceIndex: 1, guidance: '先練習學科錯題，再核對解析。' });
+  });
+
+  it('rejects a fabricated task index from Gemini', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"choiceIndex":5,"guidance":"錯誤選擇"}' }] } }] }), { status: 200 })));
+    const response = await handleRequest(planRequest({ options: [{ kind: 'theory', title: '學科', reason: '待練習', evidence: 0 }] }), env());
+    expect(response.status).toBe(502);
   });
 });
