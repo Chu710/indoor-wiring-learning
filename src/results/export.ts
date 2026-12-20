@@ -2,6 +2,7 @@ import { practiceDurationSeconds, type Draft, type PracticeRecord } from '../pra
 import { practicalQuestions } from '../practical/questions';
 import type { ExamResult } from '../theory/exam';
 import type { TheoryResult } from '../theory/records';
+import type { AgentHistoryEvent } from './agentHistory';
 
 interface ResultsExportData {
   theory: TheoryResult[];
@@ -84,6 +85,18 @@ export function createErrorEventsCsv(sessions: (Draft | PracticeRecord)[]) {
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
 }
 
+export function createAgentHistoryCsv(events: AgentHistoryEvent[]) {
+  const actionName = { planned: '安排練習', started: '開始練習', ended: '結束流程' };
+  const outcomeName = { unchanged: '尚無變化', 'needs-work': '需要複習', completed: '已完成' };
+  const rows: (string | number)[][] = [['時間', '輪次', '動作', '練習項目', '建議來源', '上一步結果']];
+  for (const event of events) rows.push([
+    completedAtLabel(event.completedAt), event.round, actionName[event.action], event.title,
+    event.source === 'gemini' ? 'Gemini' : event.source === 'rules' ? '網站規則' : '',
+    event.outcome ? outcomeName[event.outcome] : '',
+  ]);
+  return `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+}
+
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -99,3 +112,4 @@ function downloadCsv(csv: string, filename: string) {
 
 export function downloadResultsCsv(csv: string) { downloadCsv(csv, '室內配線學習成果'); }
 export function downloadErrorEventsCsv(csv: string) { downloadCsv(csv, '室內配線錯誤明細'); }
+export function downloadAgentHistoryCsv(csv: string) { downloadCsv(csv, '室內配線助教歷程'); }

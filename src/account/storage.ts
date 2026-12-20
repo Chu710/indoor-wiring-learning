@@ -1,5 +1,5 @@
 import { practicalQuestions } from '../practical/questions';
-import { agentSessionKey } from '../results/agentSessionKey';
+import { agentHistoryKey, agentSessionKey } from '../results/agentSessionKey';
 
 export const syncedKeys = [
   'practical-records-v2',
@@ -9,6 +9,7 @@ export const syncedKeys = [
   'indoor-wiring-mock-exam-results-v1',
   'indoor-wiring-mock-exam-draft-v1',
   agentSessionKey,
+  agentHistoryKey,
 ] as const;
 
 export type SyncedKey = typeof syncedKeys[number];
@@ -16,6 +17,7 @@ export const recordKeys = new Set<string>([
   'practical-records-v2',
   'indoor-wiring-theory-results-v1',
   'indoor-wiring-mock-exam-results-v1',
+  agentHistoryKey,
 ]);
 const keySet = new Set<string>(syncedKeys);
 let activeUid: string | null = null;
@@ -52,7 +54,7 @@ export function accountStorage(base: Storage, uid = activeUid): Storage {
 export function guestHasRecords(base: Storage) {
   return syncedKeys.some((key) => {
     const value = base.getItem(key);
-    return value !== null && !(key === agentSessionKey && value === 'null');
+    return value !== null && !(key === agentSessionKey && value === 'null') && !(key === agentHistoryKey && value === '[]');
   });
 }
 
@@ -65,7 +67,7 @@ export function mergeRecordArrays(local: string | null, remote: string | null): 
   for (const entry of [...right, ...left]) {
     if (!entry || typeof entry !== 'object') continue;
     const item = entry as Record<string, unknown>;
-    const id = `${item.questionId ?? item.source ?? 'exam'}:${item.startedAt ?? ''}:${item.completedAt ?? ''}`;
+    const id = typeof item.id === 'string' ? item.id : `${item.questionId ?? item.source ?? 'exam'}:${item.startedAt ?? ''}:${item.completedAt ?? ''}`;
     merged.set(id, entry);
   }
   return JSON.stringify([...merged.values()].sort((a, b) => Number((a as { completedAt?: number }).completedAt ?? 0) - Number((b as { completedAt?: number }).completedAt ?? 0)));

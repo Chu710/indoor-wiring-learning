@@ -209,6 +209,14 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .learning-agent-task small { display: block; color: #b5d6e4; }
 .learning-agent-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .learning-agent-stop { display: block; margin-top: 12px; }
+.learning-agent-history { margin-top: 20px; padding-top: 16px; border-top: 1px solid #51788b; }
+.learning-agent-history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.learning-agent-history-heading h4 { margin: 0; font-size: 17px; }
+.learning-agent-history p { color: #c9e1ec; }
+.learning-agent-history ol { margin: 12px 0 0; padding-left: 24px; }
+.learning-agent-history li { padding: 5px 0; overflow-wrap: anywhere; }
+.learning-agent-history time { color: #a8e2ee; }
+.learning-agent-history small { color: #b5d6e4; }
 @media (max-width: 700px) { .learning-agent { padding: 16px; } .learning-agent-actions button { flex: 1 1 100%; } }
 .results-recommendations h3 { margin: 0 0 8px; }
 .results-recommendations > p { color: #b8d4e8; }

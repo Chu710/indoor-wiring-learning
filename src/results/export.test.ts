@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PracticeRecord } from '../practical/session';
 import type { ExamResult } from '../theory/exam';
 import type { TheoryResult } from '../theory/records';
-import { createErrorEventsCsv, createResultsCsv, downloadResultsCsv } from './export';
+import { createAgentHistoryCsv, createErrorEventsCsv, createResultsCsv, downloadResultsCsv } from './export';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -10,6 +10,14 @@ afterEach(() => {
 });
 
 describe('學習成果 CSV', () => {
+  it('助教歷程匯出包含輪次、來源及結果', () => {
+    const csv = createAgentHistoryCsv([{
+      id: 'event-1', completedAt: 1_000, action: 'planned', round: 2,
+      title: '複習學科', source: 'gemini', outcome: 'needs-work',
+    }]);
+    expect(csv).toContain('時間,輪次,動作,練習項目,建議來源,上一步結果');
+    expect(csv).toContain('2,安排練習,複習學科,Gemini,需要複習');
+  });
   it('匯出有實際接線嘗試的錯誤明細與分段', () => {
     const csv = createErrorEventsCsv([{
       questionId: 'b11-q2-internal-wireway-v5', startedAt: 1_000, wires: [], positions: {}, checkCount: 1,

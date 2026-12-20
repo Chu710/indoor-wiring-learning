@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, getDocs, runTransaction, setDoc, type Firestore } from 'firebase/firestore';
 import { accountStorage, mergeRecordArrays, recordKeys, setAccountChangeListener, setActiveAccount, syncedKeys, type SyncedKey } from './storage';
-import { agentSessionKey } from '../results/agentSessionKey';
+import { agentHistoryKey, agentSessionKey } from '../results/agentSessionKey';
 
 type SyncStatus = 'ready' | 'saving' | 'error';
 const itemId = (key: SyncedKey) => String(syncedKeys.indexOf(key));
@@ -87,7 +87,7 @@ export class AccountSync {
     const scoped = accountStorage(this.base, this.uid);
     for (const key of syncedKeys) {
       const guest = this.base.getItem(key);
-      if (guest === null || (key === agentSessionKey && guest === 'null')) continue;
+      if (guest === null || (key === agentSessionKey && guest === 'null') || (key === agentHistoryKey && guest === '[]')) continue;
       const current = scoped.getItem(key);
       const value = recordKeys.has(key) ? mergeRecordArrays(guest, current) : current ?? guest;
       if (value !== null && value !== current) scoped.setItem(key, value);

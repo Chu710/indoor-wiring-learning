@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PracticalQuestionId } from '../practical/types';
 import { agentOptions, assessProgress, clearAgentSession, loadAgentSession, progressSnapshot, saveAgentSession, type AgentOutcome, type AgentSession } from '../results/agent';
+import { appendAgentHistory, loadAgentHistory } from '../results/agentHistory';
+import { createAgentHistoryCsv, downloadAgentHistoryCsv } from '../results/export';
 import type { LearningRecommendation } from '../results/recommend';
 
 interface Props {
@@ -13,14 +15,28 @@ interface Props {
 
 export function LearningAgent({ storage, endpoint, onOpenPractical, onOpenTheory, onOpenExam }: Props) {
   const [session, setSession] = useState<AgentSession | null>(() => storage ? loadAgentSession(storage) : null);
+  const [history, setHistory] = useState(() => storage ? loadAgentHistory(storage) : []);
+  const sessionRef = useRef(session);
   const [busy, setBusy] = useState(false);
   const advancing = useRef(false);
 
   const save = useCallback((next: AgentSession | null) => {
+    const previous = sessionRef.current;
+    sessionRef.current = next;
     setSession(next);
     if (!storage) return;
     if (next) saveAgentSession(storage, next);
     else clearAgentSession(storage);
+    if (!next && !previous) return;
+    if (!next && previous?.phase === 'complete') return;
+    const event = next ? {
+      action: next.phase === 'complete' ? 'ended' as const : next.phase === 'practicing' ? 'started' as const : 'planned' as const,
+      round: next.round, title: next.target?.title ?? '本輪練習完成', source: next.source, outcome: next.lastOutcome,
+    } : {
+      action: 'ended' as const, round: previous!.round, title: previous!.target?.title ?? '助教流程',
+      source: previous!.source, outcome: previous!.lastOutcome,
+    };
+    setHistory(appendAgentHistory(storage, event));
   }, [storage]);
 
   const planNext = useCallback(async (round: number, lastOutcome: AgentOutcome | null, completedKind?: LearningRecommendation['kind']) => {
@@ -87,5 +103,13 @@ export function LearningAgent({ storage, endpoint, onOpenPractical, onOpenTheory
     </div>}
     {session?.phase === 'complete' && <div className="learning-agent-task"><p role="status">{session.guidance}</p><button type="button" onClick={() => save(null)}>開始新一輪</button></div>}
     {session && <button type="button" className="learning-agent-stop" onClick={() => save(null)}>結束助教流程</button>}
+    <div className="learning-agent-history">
+      <div className="learning-agent-history-heading"><h4>助教練習歷程</h4><button type="button" disabled={history.length === 0} onClick={() => downloadAgentHistoryCsv(createAgentHistoryCsv(history))}>匯出助教歷程 CSV</button></div>
+      {history.length === 0 ? <p>開始助教後，這裡會記下每輪安排與練習進度。</p> : <ol>{history.slice(-8).reverse().map((event) => <li key={event.id}>
+        <time dateTime={new Date(event.completedAt).toISOString()}>{new Date(event.completedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
+        {' · 第 '}{event.round}{' 輪 · '}{event.action === 'planned' ? '安排' : event.action === 'started' ? '開始' : '結束'}{'：'}{event.title}
+        {event.action === 'planned' && <small>（{event.source === 'gemini' ? 'Gemini' : '網站規則'}{event.outcome === 'completed' ? '，上一項已完成' : event.outcome === 'needs-work' ? '，上一項需複習' : ''}）</small>}
+      </li>)}</ol>}
+    </div>
   </section>;
 }

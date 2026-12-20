@@ -14,6 +14,8 @@ describe('AI 學習助教', () => {
     const view = render(<LearningAgent storage={window.localStorage} endpoint="https://example.workers.dev/agent/plan" onOpenTheory={openTheory} />);
     fireEvent.click(screen.getByRole('button', { name: '開始 AI 學習助教' }));
     await waitFor(() => expect(screen.getByText('先完成 8 題，再查看錯題。')).toBeTruthy());
+    expect(screen.getByRole('button', { name: '匯出助教歷程 CSV' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('listitem').textContent).toContain('Gemini');
     fireEvent.click(screen.getByRole('button', { name: '開始這項練習' }));
     expect(openTheory).toHaveBeenCalledOnce();
     view.unmount();
@@ -24,5 +26,6 @@ describe('AI 學習助教', () => {
     });
     render(<LearningAgent storage={window.localStorage} endpoint="https://example.workers.dev/agent/plan" onOpenTheory={openTheory} />);
     await waitFor(() => expect(screen.getByText(/本輪已完成/)).toBeTruthy());
+    expect(screen.getByRole('heading', { name: '助教練習歷程' })).toBeTruthy();
   });
 });

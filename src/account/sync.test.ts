@@ -4,6 +4,7 @@ import { accountStorage, setActiveAccount } from './storage';
 import { AccountSync } from './sync';
 import { agentSessionKey } from '../results/agentSessionKey';
 import { clearAgentSession, loadAgentSession, saveAgentSession, type AgentSession } from '../results/agent';
+import { appendAgentHistory, loadAgentHistory } from '../results/agentHistory';
 
 const backend = vi.hoisted(() => ({ items: new Map<string, { key: string; value: string; updatedAt: number }>() }));
 vi.mock('firebase/firestore', () => ({
@@ -77,6 +78,30 @@ describe('雲端帳號同步', () => {
     const refreshed = new AccountSync({} as Firestore, 'user-a', secondDevice, () => {});
     await refreshed.start();
     expect(loadAgentSession(accountStorage(secondDevice, 'user-a'))).toBeNull();
+    refreshed.close();
+    secondDevice.clear();
+  });
+
+  it('助教歷程在兩台裝置合併時保留各自新增的事件', async () => {
+    const firstDevice = window.localStorage;
+    const secondDevice = window.sessionStorage;
+    secondDevice.clear();
+    const first = new AccountSync({} as Firestore, 'user-a', firstDevice, () => {});
+    await first.start();
+    appendAgentHistory(accountStorage(firstDevice, 'user-a'), { action: 'planned', round: 1, title: '8 題練習', source: 'gemini', outcome: null });
+    await first.flush();
+    first.close();
+
+    const second = new AccountSync({} as Firestore, 'user-a', secondDevice, () => {});
+    await second.start();
+    expect(loadAgentHistory(accountStorage(secondDevice, 'user-a'))).toHaveLength(1);
+    appendAgentHistory(accountStorage(secondDevice, 'user-a'), { action: 'started', round: 1, title: '8 題練習', source: 'gemini', outcome: null });
+    await second.flush();
+    second.close();
+
+    const refreshed = new AccountSync({} as Firestore, 'user-a', firstDevice, () => {});
+    await refreshed.start();
+    expect(loadAgentHistory(accountStorage(firstDevice, 'user-a')).map(({ action }) => action)).toEqual(['planned', 'started']);
     refreshed.close();
     secondDevice.clear();
   });
