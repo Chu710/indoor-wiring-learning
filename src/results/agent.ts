@@ -3,6 +3,7 @@ import { loadQuestionDraft, loadQuestionRecords } from '../practical/session';
 import { loadExamResults } from '../theory/exam';
 import { loadTheoryResults } from '../theory/records';
 import { recommendExam, recommendPractical, recommendTheory, type LearningRecommendation } from './recommend';
+import { agentSessionKey } from './agentSessionKey';
 
 export type AgentOutcome = 'unchanged' | 'needs-work' | 'completed';
 export interface ProgressSnapshot { completedCount: number; checkCount: number; latestScore: number | null }
@@ -16,7 +17,6 @@ export interface AgentSession {
   lastOutcome: AgentOutcome | null;
 }
 
-const sessionKey = 'indoor-wiring-learning-agent-v1';
 const defaultTarget: LearningRecommendation = {
   kind: 'theory', title: '先做 8 題學科入門練習',
   reason: '目前沒有錯題紀錄。先完成一輪練習，助教才能依結果安排下一步。',
@@ -66,7 +66,7 @@ export function assessProgress(storage: Storage, target: LearningRecommendation,
 
 export function loadAgentSession(storage: Storage): AgentSession | null {
   try {
-    const value: unknown = JSON.parse(storage.getItem(sessionKey) ?? 'null');
+    const value: unknown = JSON.parse(storage.getItem(agentSessionKey) ?? 'null');
     if (!value || typeof value !== 'object') return null;
     const session = value as Partial<AgentSession>;
     if (!['planned', 'practicing', 'complete'].includes(session.phase ?? '') || !Number.isInteger(session.round) || session.round! < 1 || typeof session.guidance !== 'string' || !['gemini', 'rules'].includes(session.source ?? '') || !(session.lastOutcome === null || ['unchanged', 'needs-work', 'completed'].includes(session.lastOutcome ?? ''))) return null;
@@ -77,9 +77,9 @@ export function loadAgentSession(storage: Storage): AgentSession | null {
 }
 
 export function saveAgentSession(storage: Storage, session: AgentSession): void {
-  try { storage.setItem(sessionKey, JSON.stringify(session)); } catch { /* browser storage may be unavailable */ }
+  try { storage.setItem(agentSessionKey, JSON.stringify(session)); } catch { /* browser storage may be unavailable */ }
 }
 
 export function clearAgentSession(storage: Storage): void {
-  try { storage.removeItem(sessionKey); } catch { /* browser storage may be unavailable */ }
+  try { storage.setItem(agentSessionKey, 'null'); } catch { /* browser storage may be unavailable */ }
 }

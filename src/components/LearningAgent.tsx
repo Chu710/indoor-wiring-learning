@@ -71,7 +71,7 @@ export function LearningAgent({ storage, endpoint, onOpenPractical, onOpenTheory
 
   return <section className="learning-agent" aria-label="AI 學習助教">
     <div className="learning-agent-heading"><div><p className="eyebrow">依練習紀錄安排下一步</p><h3>AI 學習助教</h3></div>{session && <span>第 {session.round} 輪</span>}</div>
-    <p>助教會讀取這台裝置的錯題與接線檢查紀錄，安排練習；你完成後回到「學習成果」，它會重新分析。接線正誤仍由網站規則判定。</p>
+    <p>助教會讀取練習紀錄來安排下一步；完成後回到「學習成果」，它會重新分析。登入後，紀錄與助教進度會同步至同一帳號的其他裝置；未登入時則保存在這台裝置。接線正誤仍由網站規則判定。</p>
     {!storage && <p role="status">這個瀏覽器無法儲存練習紀錄，暫時不能啟動助教。</p>}
     {!session && storage && <button type="button" className="primary" disabled={busy} onClick={() => void planNext(1, null)}>{busy ? '正在安排練習…' : '開始 AI 學習助教'}</button>}
     {session?.phase === 'planned' && session.target && <div className="learning-agent-task">

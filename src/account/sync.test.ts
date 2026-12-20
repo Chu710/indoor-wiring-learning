@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Firestore } from 'firebase/firestore';
 import { accountStorage, setActiveAccount } from './storage';
 import { AccountSync } from './sync';
+import { agentSessionKey } from '../results/agentSessionKey';
+import { clearAgentSession, loadAgentSession, saveAgentSession, type AgentSession } from '../results/agent';
 
 const backend = vi.hoisted(() => ({ items: new Map<string, { key: string; value: string; updatedAt: number }>() }));
 vi.mock('firebase/firestore', () => ({
@@ -43,5 +45,39 @@ describe('雲端帳號同步', () => {
     expect(accountStorage(window.localStorage, 'user-a').getItem('practical-draft-v2:b11-q1-liquid-level')).toBe('{"startedAt":1}');
     expect(accountStorage(window.localStorage, 'user-b').getItem('practical-draft-v2:b11-q1-liquid-level')).toBeNull();
     sync.close();
+  });
+
+  it('助教進度可在另一台裝置接續，結束後也不會被舊進度還原', async () => {
+    const firstDevice = window.localStorage;
+    const secondDevice = window.sessionStorage;
+    secondDevice.clear();
+    const session: AgentSession = {
+      phase: 'planned', round: 2,
+      target: { kind: 'theory', title: '重練學科', reason: '有錯題', action: '前往學科練習', evidence: 2 },
+      baseline: null, guidance: '先複習錯題。', source: 'rules', lastOutcome: 'needs-work',
+    };
+    const first = new AccountSync({} as Firestore, 'user-a', firstDevice, () => {});
+    await first.start();
+    saveAgentSession(accountStorage(firstDevice, 'user-a'), session);
+    await first.flush();
+    first.close();
+
+    const second = new AccountSync({} as Firestore, 'user-a', secondDevice, () => {});
+    await second.start();
+    expect(loadAgentSession(accountStorage(secondDevice, 'user-a'))).toEqual(session);
+    second.close();
+
+    const resumed = new AccountSync({} as Firestore, 'user-a', firstDevice, () => {});
+    await resumed.start();
+    clearAgentSession(accountStorage(firstDevice, 'user-a'));
+    await resumed.flush();
+    expect(accountStorage(firstDevice, 'user-a').getItem(agentSessionKey)).toBe('null');
+    resumed.close();
+
+    const refreshed = new AccountSync({} as Firestore, 'user-a', secondDevice, () => {});
+    await refreshed.start();
+    expect(loadAgentSession(accountStorage(secondDevice, 'user-a'))).toBeNull();
+    refreshed.close();
+    secondDevice.clear();
   });
 });

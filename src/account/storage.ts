@@ -1,4 +1,5 @@
 import { practicalQuestions } from '../practical/questions';
+import { agentSessionKey } from '../results/agentSessionKey';
 
 export const syncedKeys = [
   'practical-records-v2',
@@ -7,6 +8,7 @@ export const syncedKeys = [
   'indoor-wiring-theory-draft-v1',
   'indoor-wiring-mock-exam-results-v1',
   'indoor-wiring-mock-exam-draft-v1',
+  agentSessionKey,
 ] as const;
 
 export type SyncedKey = typeof syncedKeys[number];
@@ -48,7 +50,10 @@ export function accountStorage(base: Storage, uid = activeUid): Storage {
 }
 
 export function guestHasRecords(base: Storage) {
-  return syncedKeys.some((key) => base.getItem(key) !== null);
+  return syncedKeys.some((key) => {
+    const value = base.getItem(key);
+    return value !== null && !(key === agentSessionKey && value === 'null');
+  });
 }
 
 export function mergeRecordArrays(local: string | null, remote: string | null): string | null {
