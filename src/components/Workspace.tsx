@@ -43,20 +43,39 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   const pointerOrigin = useRef<string | null>(null);
   const suppressClick = useRef<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  const manualZoom = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const changeZoom = (step: number) => {
+    manualZoom.current = true;
+    setZoom((current) => Math.max(0.35, Math.min(2.5, Math.round((current + step) * 100) / 100)));
+  };
+  const fitToWidth = () => {
+    const scroll = scrollRef.current;
+    if (!scroll || scroll.clientWidth < 100) return;
+    manualZoom.current = false;
+    setZoom(Math.max(0.35, Math.min(1.5, (scroll.clientWidth - 24) / 1380)));
+  };
   const fitToView = () => {
     const scroll = scrollRef.current;
     if (!scroll || scroll.clientWidth < 100) return;
-    setZoom(Math.max(0.55, Math.min(1, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
+    manualZoom.current = false;
+    setZoom(Math.max(0.35, Math.min(1.5, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
   };
   useEffect(() => {
-    fitToView();
+    fitToWidth();
     const scroll = scrollRef.current;
     if (!scroll || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => fitToView());
+    const observer = new ResizeObserver(() => { if (!manualZoom.current) fitToWidth(); });
     observer.observe(scroll);
     return () => observer.disconnect();
   }, [stageHeight]);
+  useEffect(() => {
+    if (!expanded) return;
+    const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [expanded]);
   const [selectedWire, setSelectedWire] = useState<string | null>(null);
   const [showAllWires, setShowAllWires] = useState(true);
   const [referenceNetIndex, setReferenceNetIndex] = useState(0);
@@ -84,8 +103,8 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     if (start !== id && !wires.some((wire) => [wire.from, wire.to].includes(start) && [wire.from, wire.to].includes(id))) onAddWire(start, id, color);
     setStart(null);
   };
-  return <section className="workspace-panel" aria-label="接線工作區">
-    <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom"><button type="button" onClick={() => setZoom(Math.max(0.55, Math.round((zoom - 0.1) * 100) / 100))}>縮小</button><button type="button" onClick={() => setZoom(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}>放大</button><button type="button" onClick={fitToView}>全圖</button></div></div>
+  return <section className={`workspace-panel ${expanded ? 'workspace-expanded' : ''}`} aria-label="接線工作區">
+    <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom" aria-label="接線畫面縮放"><button type="button" onClick={() => changeZoom(-0.15)} disabled={zoom <= 0.35}>縮小</button><span aria-label="目前縮放比例">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => changeZoom(0.15)} disabled={zoom >= 2.5}>放大</button><button type="button" onClick={fitToWidth}>適合寬度</button><button type="button" onClick={fitToView}>全圖</button><button type="button" aria-pressed={expanded} onClick={() => setExpanded((value) => !value)}>{expanded ? '縮回畫面' : '放大接線區'}</button></div></div>
     {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{onColor && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
     <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。{isMotorCabinet && ' 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。'}</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個器材端子完成接線。` : '選第一個器材端子開始接線。'}</div>

@@ -233,12 +233,16 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 
 /* 術科工作台：盤面先呈現，詳細工具接在盤面下方。 */
 .practical-workbench { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2.3fr); gap: 12px; min-width: 0; }
-.practical-workbench > .workspace-panel { grid-column: 1 / -1; grid-row: 1; height: min(90vh, 900px); min-height: 700px; background: #172438; }
+.practical-workbench > .workspace-panel { grid-column: 1 / -1; grid-row: 1; height: max(760px, calc(100vh - 150px)); background: #172438; }
 .practical-workbench > .parts-panel { grid-column: 1; grid-row: 2; max-height: 570px; }
 .practical-workbench > .task-panel { grid-column: 2; grid-row: 2; max-height: none; overflow: visible; }
 .workspace-heading { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .workspace-heading h2 { margin: 0; }
 .workspace-zoom { display: flex; gap: 5px; margin-left: auto; }
+.workspace-zoom > span { align-self: center; min-width: 48px; text-align: center; color: #e9f4ff; font-weight: 700; }
+.workspace-zoom button:disabled { opacity: .45; cursor: not-allowed; }
+.practical-workbench > .workspace-panel.workspace-expanded { position: fixed; inset: 10px; z-index: 1000; width: auto; height: auto; min-height: 0; box-shadow: 0 0 0 100vmax #08111de8, 0 16px 44px #000b; }
+.workspace-expanded .workspace-scroll { min-height: 0; }
 .workspace-quick-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 10px; margin-top: 10px; border: 1px solid #45617c; border-radius: 9px; background: #22354b; }
 .workspace-color-tools { display: flex; align-items: center; gap: 7px; }
 .workspace-color-tools > span { color: #c9d7e6; font-size: 14px; font-weight: 700; margin-right: 4px; }
@@ -251,6 +255,7 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .practical-workbench .layout-reference { margin: 6px 0; }
 .practical-workbench .workspace-help { margin: 0; line-height: 1.4; }
 .practical-workbench .workspace-scroll { min-height: 300px; background: radial-gradient(circle at 50% 35%, #21344a, #0d1b2d 72%); }
+.practical-workbench .workspace-expanded .workspace-scroll { min-height: 0; }
 .workspace-stage-frame { position: relative; margin: 12px auto; flex: none; }
 .workspace-stage-frame > .workspace-stage { position: absolute; top: 0; left: 0; background-image: none; background-color: #13283b; border: 1px solid #527087; box-shadow: 0 12px 32px #0008; }
 .practical-workbench .cabinet-zone { box-shadow: inset 0 0 0 3px #a9b4b9, 0 8px 20px #0006; }
@@ -260,7 +265,8 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 @media (max-width: 900px) {
   .practical-workbench { grid-template-columns: 1fr; }
   .practical-workbench > .workspace-panel, .practical-workbench > .parts-panel, .practical-workbench > .task-panel { grid-column: 1; grid-row: auto; }
-  .practical-workbench > .workspace-panel { grid-row: 1; height: min(88vh, 800px); min-height: 600px; }
+  .practical-workbench > .workspace-panel { grid-row: 1; height: max(650px, calc(100vh - 130px)); min-height: 0; }
+  .workspace-zoom { flex-wrap: wrap; }
   .practical-workbench > .parts-panel { max-height: 230px; }
 }
 

@@ -7,6 +7,26 @@ import type { Wire } from '../b11/types';
 afterEach(cleanup);
 
 describe('workspace wiring', () => {
+  it('enlarges the wiring area and adjusts the visible zoom level', () => {
+    render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
+    const workbench = screen.getByLabelText('接線工作區');
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('100%');
+    fireEvent.click(screen.getByRole('button', { name: '放大' }));
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('115%');
+    fireEvent.click(screen.getByRole('button', { name: '縮小' }));
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('100%');
+    const scroll = workbench.querySelector('.workspace-scroll')!;
+    Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 700 });
+    Object.defineProperty(scroll, 'clientHeight', { configurable: true, value: 400 });
+    fireEvent.click(screen.getByRole('button', { name: '適合寬度' }));
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('49%');
+    fireEvent.click(screen.getByRole('button', { name: '全圖' }));
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('35%');
+    fireEvent.click(screen.getByRole('button', { name: '放大接線區' }));
+    expect(workbench.className).toContain('workspace-expanded');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(workbench.className).not.toContain('workspace-expanded');
+  });
   it('shows illustrated devices and a wireway behind the interactive terminals', () => {
     render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
     expect(screen.getAllByRole('img', { name: /器材示意圖/ })).toHaveLength(b11Question.parts.length);
