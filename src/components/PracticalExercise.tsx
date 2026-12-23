@@ -34,10 +34,14 @@ const oldQ2Layout: Record<string, [number, number]> = {
   tb5: [790, 68], tb1: [225, 680], motor: [790, 900], earth: [575, 700],
 };
 
+const oldAlarmLayout: Record<string, number[]> = {"supply":[80,80],"nfb":[230,80],"fuse-a":[390,80],"fuse-b":[560,80],"tb5":[790,80],"mc":[80,390],"thry":[230,390],"relay-x1":[390,390],"relay-x2":[560,390],"tb1":[790,390],"earth":[80,680],"motor":[230,680],"pb1":[1025,80],"pb2":[1025,260],"pb3":[1025,540],"lamp-g":[1205,80],"lamp-r":[1205,260],"lamp-y":[1205,390],"buzzer":[1205,540]};
+
 function positionedQuestion(base: PracticalQuestion, positions?: Record<string, { x: number; y: number }>): PracticalQuestion {
   return { ...base, parts: base.parts.map((part) => {
     const saved = positions?.[part.id];
     // 只搬移舊版預設座標，保留使用者自行拖曳的器材與既有接線。
+    const previous = oldAlarmLayout[part.id];
+    if (base.number === 3 && previous && saved?.x === previous[0] && saved.y === previous[1]) return part;
     const old = oldQ2Layout[part.id];
     if (base.id === 'b11-q2-internal-wireway-v5' && saved && ((old && saved.x === old[0] && saved.y === old[1]) || (part.id === 'motor' && saved.x === 1205 && saved.y === 680))) return part;
     return { ...part, ...(saved ?? {}) };

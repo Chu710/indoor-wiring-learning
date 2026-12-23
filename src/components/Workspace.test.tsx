@@ -1,3 +1,4 @@
+import { b11Question3 } from '../practical/q3/question';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b11Question } from '../b11/question';
@@ -161,4 +162,15 @@ describe('workspace wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: '只看選取的線' }));
     expect(screen.getByLabelText('電線').querySelectorAll('g[role="button"]')).toHaveLength(1);
   });
+});
+
+it('keeps all three alarm motor leads inside the pipe in either direction', () => {
+  const wires: Wire[] = ['L1','L2','PE'].map((pin,i) => ({
+    id: pin, from: i === 1 ? 'motor.L2' : i ? 'tb1.PE' : 'tb1.1',
+    to: i === 1 ? 'tb1.2' : 'motor.' + pin, color: i === 2 ? 'green' : 'red', createdAt: i,
+  }));
+  const {container} = render(<Workspace question={b11Question3} wires={wires} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
+  const paths = new Set(Array.from(container.querySelectorAll('.wire-layer path'), p => p.getAttribute('d')));
+  expect(paths.size).toBe(3);
+  for (const path of paths) expect(path).toMatch(/L (20[036]) (837|834|840) L \1 (1072|1096) L/);
 });
