@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { b11Question, validateQuestion } from './question';
 import { partVisualHeight } from './partGeometry';
-import { q2HorizontalWireways, q2VerticalWireways, routeThroughWireway } from './wireway';
+import { q2HorizontalWireways, q2VerticalWireways, routeQ2MotorThroughConduit, routeThroughWireway } from './wireway';
 
 describe('B11 question fixture', () => {
   it('contains the single-phase forward and reverse control components', () => {
@@ -45,14 +45,30 @@ describe('B11 question fixture', () => {
     let lane = 0;
     for (const net of b11Question.referenceNets) for (let index = 1; index < net.length; index += 1) {
       const from = byTerminal.get(net[index - 1])!; const to = byTerminal.get(net[index])!;
-      const points = routeThroughWireway(from.terminal, to.terminal, from.part, to.part, lane++, q2VerticalWireways, q2HorizontalWireways);
+      const motorAt = net[index - 1].startsWith('motor.') ? 'from' : net[index].startsWith('motor.') ? 'to' : null;
+      const points = motorAt
+        ? routeQ2MotorThroughConduit(from.terminal, to.terminal, from.part, to.part, lane++, motorAt)
+        : routeThroughWireway(from.terminal, to.terminal, from.part, to.part, lane++, q2VerticalWireways, q2HorizontalWireways);
+      if (motorAt) expect(points.some(point => Math.abs(point.x - 873) <= 6 && Math.abs(point.y - 890) <= 6), `${net[index - 1]} → ${net[index]} misses motor conduit`).toBe(true);
       for (let segment = 1; segment < points.length; segment += 1) {
         for (const part of b11Question.parts) {
           if ((segment === 1 && part.id === net[index - 1].split('.')[0]) || (segment === points.length - 1 && part.id === net[index].split('.')[0])) continue;
+          if (motorAt && part.id === 'motor' && (motorAt === 'to' ? segment >= points.length - 2 : segment <= 2)) continue;
           expect(crossesPart(points[segment - 1], points[segment], part), `${net[index - 1]} → ${net[index]} crosses ${part.id}`).toBe(false);
         }
       }
     }
+  });
+
+  it('runs motor leads through the same metal pipe drawn below the cabinet', () => {
+    const from = b11Question.parts.find(part => part.id === 'tb1')!;
+    const motor = b11Question.parts.find(part => part.id === 'motor')!;
+    const a = { x: from.x + from.terminals[2].x, y: from.y + from.terminals[2].y };
+    const b = { x: motor.x + motor.terminals[2].x, y: motor.y + motor.terminals[2].y };
+    const points = routeQ2MotorThroughConduit(a, b, from, motor, 0, 'to');
+    expect(points).toContainEqual({ x: 873, y: 890 });
+    expect(points).toContainEqual({ x: 873, y: b.y });
+    expect(points[points.length - 1]).toEqual(b);
   });
 
   it('has unique terminal identifiers and no dangling net references', () => {

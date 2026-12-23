@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { B11Question, Wire, WireColor } from '../b11/types';
 import { partVisualHeight } from '../b11/partGeometry';
-import { horizontalWirewayCenters, verticalWirewayCenters, q2HorizontalWireways, q2VerticalWireways, wirewayPath } from '../b11/wireway';
+import { horizontalWirewayCenters, verticalWirewayCenters, q2HorizontalWireways, q2VerticalWireways, routeQ2MotorThroughConduit, wirewayPath } from '../b11/wireway';
 import { DeviceGraphic } from './DeviceGraphic';
 import { CabinetScene } from './CabinetScene';
 
@@ -124,7 +124,12 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   const pathBetween = (from: string, to: string, lane: number) => {
     const a = locations.get(from); const b = locations.get(to);
     const fromPart = partLocations.get(from); const toPart = partLocations.get(to);
-    return a && b && fromPart && toPart ? wirewayPath(a, b, fromPart, toPart, lane, verticalDucts, horizontalDucts) : null;
+    if (!a || !b || !fromPart || !toPart) return null;
+    if (isMotorCabinet && (from.startsWith('motor.') || to.startsWith('motor.'))) {
+      return routeQ2MotorThroughConduit(a, b, fromPart, toPart, lane, from.startsWith('motor.') ? 'from' : 'to')
+        .map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
+    }
+    return wirewayPath(a, b, fromPart, toPart, lane, verticalDucts, horizontalDucts);
   };
   const focusedWire = wires.find((wire) => wire.id === selectedWire) ?? wires[wires.length - 1];
   const terminalName = (id: string) => {
@@ -169,11 +174,11 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
       {isMotorCabinet && <CabinetScene />}
       {isMotorCabinet && <svg className="conduit-layer" viewBox="0 0 1380 1250" aria-label="配電箱下方 PVC 管與金屬管" role="img">
         <defs><linearGradient id="pvc-conduit" x2="1" y2="0"><stop stopColor="#d9e6e9"/><stop offset=".45" stopColor="#f5faf8"/><stop offset="1" stopColor="#a7bdc5"/></linearGradient><linearGradient id="metal-conduit" x2="1" y2="0"><stop stopColor="#627783"/><stop offset=".45" stopColor="#a3b4bb"/><stop offset="1" stopColor="#465b68"/></linearGradient></defs>
-        <g className="conduit-underlay"><path d="M 130 915 V 1120 H 210"/><path d="M 830 915 V 1000"/><path d="M 1180 915 V 1000 H 1050"/></g>
+        <g className="conduit-underlay"><path d="M 130 915 V 1120 H 210"/><path className="motor-conduit" d="M 873 915 V 1010"/><path d="M 1180 915 V 1000 H 1050"/></g>
         <g className="conduit-pvc"><path d="M 130 915 V 1120 H 210"/></g>
-        <g className="conduit-metal"><path d="M 830 915 V 1000"/><path d="M 1180 915 V 1000 H 1050"/></g>
-        <g className="conduit-clamps">{[[130,950],[130,1050],[830,960],[1180,960],[1110,1000]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-11} y={y-6} width="22" height="12" rx="2"/><circle cx={x-7} cy={y} r="2"/><circle cx={x+7} cy={y} r="2"/></g>)}</g>
-        <g className="conduit-couplers">{[[130,928],[130,1100],[830,928],[1180,928],[1050,1000]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-17} y={y-9} width="34" height="18" rx="3"/><path d={`M ${x-10} ${y-7} V ${y+7} M ${x+10} ${y-7} V ${y+7}`}/></g>)}</g>
+        <g className="conduit-metal"><path className="motor-conduit" d="M 873 915 V 1010"/><path d="M 1180 915 V 1000 H 1050"/></g>
+        <g className="conduit-clamps">{[[130,950],[130,1050],[873,960],[1180,960],[1110,1000]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-11} y={y-6} width="22" height="12" rx="2"/><circle cx={x-7} cy={y} r="2"/><circle cx={x+7} cy={y} r="2"/></g>)}</g>
+        <g className="conduit-couplers">{[[130,928],[130,1100],[873,928],[1180,928],[1050,1000]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-17} y={y-9} width="34" height="18" rx="3"/><path d={`M ${x-10} ${y-7} V ${y+7} M ${x+10} ${y-7} V ${y+7}`}/></g>)}</g>
         <g className="conduit-boxes"><rect x="196" y="1095" width="75" height="52" rx="4"/><rect x="1018" y="976" width="78" height="58" rx="5"/>{[[214,1120],[252,1120],[1038,1005],[1078,1005]].map(([x,y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6"/>)}</g>
         <text x="135" y="1180">PVC 管</text><text x="852" y="1180">金屬管</text>
       </svg>}
@@ -196,6 +201,10 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
           </g>;
         })}
       </svg>
+      {isMotorCabinet && <svg className="conduit-rim-layer" viewBox="0 0 1380 1250" aria-hidden="true">
+        <path d="M 850 915 V 1010 M 896 915 V 1010" fill="none" stroke="#e1e8e5" strokeWidth="4" />
+        <path d="M 852 916 V 1008 M 894 916 V 1008" fill="none" stroke="#42545a" strokeWidth="2" />
+      </svg>}
       {question.parts.map((part) => <div key={part.id} className={`circuit-part ${part.kind}`} style={{ left: part.x, top: part.y, height: partVisualHeight(part) }}>
         <DeviceGraphic part={part} />
         <div className="part-title" draggable onDragEnd={(event) => {

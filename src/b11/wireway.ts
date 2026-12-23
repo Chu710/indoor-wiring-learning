@@ -38,3 +38,13 @@ export function routeThroughWireway(a: Point, b: Point, fromPart: Point, toPart:
 export function wirewayPath(a: Point, b: Point, fromPart: Point, toPart: Point, lane: number, vertical: readonly number[] = verticalWirewayCenters, horizontal: readonly number[] = horizontalWirewayCenters): string {
   return routeThroughWireway(a, b, fromPart, toPart, lane, vertical, horizontal).map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
 }
+
+/** Route second-question motor leads through the drawn metal conduit at x=873. */
+export function routeQ2MotorThroughConduit(a: Point, b: Point, fromPart: Point, toPart: Point, lane: number, motorAt: 'from' | 'to'): Point[] {
+  if (motorAt === 'from') return routeQ2MotorThroughConduit(b, a, toPart, fromPart, lane, 'to').reverse();
+  const offset = laneOffsets[lane % laneOffsets.length];
+  const fromX = terminalSideWireway(a.x, fromPart.x, q2VerticalWireways) + offset;
+  const pipeX = 873 + offset;
+  const busY = 890 + offset;
+  return [a, { x: fromX, y: a.y }, { x: fromX, y: busY }, { x: pipeX, y: busY }, { x: pipeX, y: b.y }, b];
+}

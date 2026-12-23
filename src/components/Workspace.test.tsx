@@ -65,6 +65,8 @@ describe('workspace wiring', () => {
     expect(screen.getByLabelText('箱內配線盤')).toBeTruthy();
     expect(screen.getByLabelText('箱外操作與負載')).toBeTruthy();
     expect(screen.getByRole('img', { name: '配電箱下方 PVC 管與金屬管' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: '配電箱下方 PVC 管與金屬管' }).querySelector('.motor-conduit')?.getAttribute('d')).toBe('M 873 915 V 1010');
+    expect(screen.getByLabelText('元件放置區').querySelector('.conduit-rim-layer')).toBeTruthy();
     expect(screen.getByRole('img', { name: '左右雙開配電箱、固定線槽與箱外配管示意' })).toBeTruthy();
     expect(screen.getByLabelText('元件放置區').className).toContain('motor-cabinet-stage');
   });
@@ -74,6 +76,13 @@ describe('workspace wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: 'supply.A' }));
     fireEvent.click(screen.getByRole('button', { name: 'nfb.L1' }));
     expect(onAddWire).toHaveBeenCalledWith('supply.A', 'nfb.L1', 'green');
+  });
+  it('renders a motor connection inside the metal conduit', () => {
+    const wires: Wire[] = [{ id: 'motor-lead', from: 'tb1.3', to: 'motor.3', color: 'red', createdAt: 1 }];
+    render(<Workspace question={b11Question} wires={wires} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
+    const path = screen.getByLabelText('電線').querySelector('.visible-wire')?.getAttribute('d');
+    expect(path).toContain('L 873 890');
+    expect(path).toContain('L 873 1086');
   });
 
   it('shows the selected start terminal and allows clicking its label to finish a wire', () => {
