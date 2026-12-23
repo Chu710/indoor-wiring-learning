@@ -46,6 +46,8 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const panRef = useRef(pan);
+  panRef.current = pan;
   const [expanded, setExpanded] = useState(false);
   const manualZoom = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -82,6 +84,31 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     return () => observer.disconnect();
   }, [stageHeight, expanded]);
   useEffect(() => {
+    const canvas = scrollRef.current;
+    if (!canvas) return;
+    const wheelZoom = (event: WheelEvent) => {
+      event.preventDefault();
+      const previous = zoomRef.current;
+      const next = Math.max(0.1, Math.min(2.5, Math.round(previous * (event.deltaY < 0 ? 1.12 : 1 / 1.12) * 100) / 100));
+      if (next === previous) return;
+      const bounds = canvas.getBoundingClientRect();
+      const cursorX = event.clientX - bounds.left - canvas.clientWidth / 2;
+      const cursorY = event.clientY - bounds.top - canvas.clientHeight / 2;
+      const nextPan = clampPan(
+        cursorX - (cursorX - panRef.current.x) * next / previous,
+        cursorY - (cursorY - panRef.current.y) * next / previous,
+        next,
+      );
+      manualZoom.current = true;
+      zoomRef.current = next;
+      panRef.current = nextPan;
+      setZoom(next);
+      setPan(nextPan);
+    };
+    canvas.addEventListener('wheel', wheelZoom, { passive: false });
+    return () => canvas.removeEventListener('wheel', wheelZoom);
+  }, [stageHeight]);
+  useEffect(() => {
     if (!expanded) return;
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
     window.addEventListener('keydown', onEscape);
@@ -117,7 +144,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   return <section className={`workspace-panel ${expanded ? 'workspace-expanded' : ''}`} aria-label="接線工作區">
     <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom" aria-label="接線畫面縮放"><button type="button" onClick={() => changeZoom(-0.15)} disabled={zoom <= 0.1}>縮小</button><span aria-label="目前縮放比例">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => changeZoom(0.15)} disabled={zoom >= 2.5}>放大</button><button type="button" onClick={fitToView}>全圖</button><button type="button" aria-pressed={expanded} onClick={() => { manualZoom.current = false; setExpanded((value) => !value); }}>{expanded ? '縮回畫面' : '放大接線區'}</button></div></div>
     {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{onColor && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
-    <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。{isMotorCabinet && ' 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。'}</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
+    <div className="layout-reference"><p className="workspace-help">滾動滑鼠滾輪可在圖上放大縮小，拖曳空白處可移動畫布。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。{isMotorCabinet && ' 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。'}</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個器材端子完成接線。` : '選第一個器材端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}

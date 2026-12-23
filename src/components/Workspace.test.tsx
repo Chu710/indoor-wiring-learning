@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b11Question } from '../b11/question';
 import { Workspace } from './Workspace';
@@ -37,6 +37,17 @@ describe('workspace wiring', () => {
     fireEvent.pointerUp(canvas, { pointerId: 1 });
     expect(canvas.querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('calc(50% + 80px)');
     expect(onMovePart).not.toHaveBeenCalled();
+  });
+  it('uses the mouse wheel to zoom inside the drawing rather than scroll it', () => {
+    render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
+    const canvas = screen.getByLabelText('接線畫布');
+    Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 800 });
+    const wheel = new WheelEvent('wheel', { deltaY: -120, clientX: 600, clientY: 300, bubbles: true, cancelable: true });
+    act(() => { canvas.dispatchEvent(wheel); });
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('112%');
+    expect(canvas.querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('calc(50% - 12px)');
   });
   it('shows illustrated devices and a wireway behind the interactive terminals', () => {
     render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
