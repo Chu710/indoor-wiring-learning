@@ -34,7 +34,7 @@ export const b11Question: B11Question = {
     part('buzzer', '蜂鳴器 BZ', 'buzzer', 1025, 530, ['1', '2']),
     part('tb5', '端子台 TB5', 'terminal-block', 790, 68, ['1', '2', '3', '4', '5', '6', '7']),
     part('tb1', '端子台 TB1', 'terminal-block', 225, 680, ['1', '2', '3', '4', '5', '6', '7']),
-    part('motor', '單相馬達', 'motor', 1205, 680, ['PE', '2', '3', '4', '5', '6', '7']),
+    part('motor', '單相馬達', 'motor', 790, 900, ['PE', '2', '3', '4', '5', '6', '7']),
     part('earth', '保護接地', 'earth', 575, 700, ['PE']),
   ],
   referenceNets: [

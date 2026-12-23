@@ -15,7 +15,8 @@ describe('B11 question fixture', () => {
     expect(at('mcf').y).toBe(at('mcr').y);
     expect(at('tb5').x).toBeGreaterThan(at('mcr').x);
     expect(at('tb1').y).toBeGreaterThan(at('mcf').y);
-    for (const id of ['stop', 'forward', 'reverse', 'lamp-f', 'lamp-r', 'lamp-g', 'buzzer', 'motor']) expect(at(id).x).toBeGreaterThanOrEqual(1000);
+    for (const id of ['stop', 'forward', 'reverse', 'lamp-f', 'lamp-r', 'lamp-g', 'buzzer']) expect(at(id).x).toBeGreaterThanOrEqual(1000);
+    expect(at('motor').y).toBeGreaterThan(at('tb1').y);
   });
 
   it('places every device inside a cell without covering the fixed wireways', () => {

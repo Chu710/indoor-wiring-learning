@@ -14,6 +14,8 @@ describe('workspace wiring', () => {
     expect(screen.getByRole('button', { name: 'nfb.L1' })).toBeTruthy();
     expect(screen.getByLabelText('箱內配線盤')).toBeTruthy();
     expect(screen.getByLabelText('箱外操作與負載')).toBeTruthy();
+    expect(screen.getByRole('img', { name: '配電箱下方 PVC 管與金屬管' })).toBeTruthy();
+    expect(screen.getByLabelText('元件放置區').className).toContain('motor-cabinet-stage');
   });
   it('connects two terminals with the selected color', () => {
     const onAddWire = vi.fn();

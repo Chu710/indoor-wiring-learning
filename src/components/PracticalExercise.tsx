@@ -27,7 +27,12 @@ import { Workspace } from './Workspace';
 const emptyErrors = { danger: 0, structure: 0, function: 0 };
 
 function positionedQuestion(base: PracticalQuestion, positions?: Record<string, { x: number; y: number }>): PracticalQuestion {
-  return { ...base, parts: base.parts.map((part) => ({ ...part, ...(positions?.[part.id] ?? {}) })) };
+  return { ...base, parts: base.parts.map((part) => {
+    const saved = positions?.[part.id];
+    // 舊版草稿的馬達預設在箱門內；只搬移舊預設位置，保留使用者自行拖曳的位置。
+    if (base.id === 'b11-q2-internal-wireway-v5' && part.id === 'motor' && saved?.x === 1205 && saved.y === 680) return part;
+    return { ...part, ...(saved ?? {}) };
+  }) };
 }
 
 export function PracticalExercise({ questionId }: { questionId: PracticalQuestionId }) {
