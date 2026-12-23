@@ -299,3 +299,15 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .terminal.focused-terminal::before { outline: 4px solid #f7d473; box-shadow: 0 0 0 8px #f7d47355; }
 .terminal span { top: -14px; left: 15px; background: #f5f7f1; box-shadow: 0 1px 3px #0006; }
 .terminal:nth-child(odd) span { left: auto; right: 15px; }
+
+/* 第二題實體配置：箱體背板、五金、DIN 軌、開孔線槽及管接頭。 */
+.motor-cabinet-stage .cabinet-zone, .motor-cabinet-stage .external-zone { background: transparent; border: 0; box-shadow: none; }
+.motor-cabinet-stage .cabinet-zone::before, .motor-cabinet-stage .cabinet-zone::after, .motor-cabinet-stage .external-zone::before { content: none; }
+.motor-cabinet-stage .cabinet-zone strong, .motor-cabinet-stage .external-zone strong { display: none; }
+.motor-cabinet-stage .cabinet-scene { position: absolute; inset: 0; width: 1380px; height: 1120px; z-index: 0; pointer-events: none; }
+.cabinet-scene text { font: 700 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif; fill: #2c3e43; letter-spacing: 1px; }
+.motor-cabinet-stage .wireway-layer { opacity: .92; stroke: #aebaba; stroke-width: 3; }
+.motor-cabinet-stage .wireway-layer rect { stroke-dasharray: none; }
+.motor-cabinet-stage .conduit-underlay path { fill: none; stroke: #18262e; stroke-width: 31; stroke-linejoin: round; stroke-linecap: round; }
+.motor-cabinet-stage .conduit-couplers rect { fill: #a2b2b7; stroke: #4b626c; stroke-width: 3; filter: drop-shadow(2px 2px 2px #0008); }
+.motor-cabinet-stage .conduit-couplers path { fill: none; stroke: #e2e9e7; stroke-width: 2; }

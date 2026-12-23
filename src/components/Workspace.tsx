@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { B11Question, Wire, WireColor } from '../b11/types';
 import { horizontalWirewayCenters, verticalWirewayCenters, wirewayPath } from '../b11/wireway';
 import { DeviceGraphic } from './DeviceGraphic';
+import { CabinetScene } from './CabinetScene';
 
 interface Props {
   question: B11Question;
@@ -82,8 +83,8 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   return <section className="workspace-panel" aria-label="接線工作區">
     <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom"><button type="button" onClick={() => setZoom(Math.max(0.55, Math.round((zoom - 0.1) * 100) / 100))}>縮小</button><button type="button" onClick={() => setZoom(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}>放大</button><button type="button" onClick={fitToView}>全圖</button></div></div>
     {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{onColor && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
-    <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個橘色端子，再點第二個橘色端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
-    <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個橘色端子完成接線。` : '選第一個橘色端子開始接線。'}</div>
+    <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。{isMotorCabinet && ' 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。'}</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
+    <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個器材端子完成接線。` : '選第一個器材端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
     <div className="workspace-scroll" ref={scrollRef}><div className="workspace-stage-frame" style={{ width: 1380 * zoom, height: stageHeight * zoom }}><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''} ${isMotorCabinet ? 'motor-cabinet-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', height: stageHeight }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
@@ -95,17 +96,21 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     }}>
       <div className="cabinet-zone" aria-label="箱內配線盤"><strong>箱內配線盤</strong></div>
       <div className="external-zone" aria-label="箱外操作與負載"><strong>箱外操作與負載</strong></div>
+      {isMotorCabinet && <CabinetScene />}
       {isMotorCabinet && <svg className="conduit-layer" viewBox="0 0 1380 1120" aria-label="配電箱下方 PVC 管與金屬管" role="img">
         <defs><linearGradient id="pvc-conduit" x2="1" y2="0"><stop stopColor="#d9e6e9"/><stop offset=".45" stopColor="#f5faf8"/><stop offset="1" stopColor="#a7bdc5"/></linearGradient><linearGradient id="metal-conduit" x2="1" y2="0"><stop stopColor="#627783"/><stop offset=".45" stopColor="#a3b4bb"/><stop offset="1" stopColor="#465b68"/></linearGradient></defs>
+        <g className="conduit-underlay"><path d="M 210 748 V 990 H 305"/><path d="M 1150 748 V 955"/><path d="M 810 748 V 840 Q 810 858 830 858 H 1040 Q 1060 858 1060 878 V 990"/><path d="M 810 840 V 895 H 843"/><path d="M 1235 748 V 835 Q 1235 852 1252 852 H 1290 V 990"/></g>
         <g className="conduit-pvc"><path d="M 210 748 V 990 H 305"/><path d="M 1150 748 V 955"/></g>
-        <g className="conduit-metal"><path d="M 810 748 V 840 Q 810 858 830 858 H 1040 Q 1060 858 1060 878 V 990"/><path d="M 1235 748 V 835 Q 1235 852 1252 852 H 1290 V 990"/></g>
+        <g className="conduit-metal"><path d="M 810 748 V 840 Q 810 858 830 858 H 1040 Q 1060 858 1060 878 V 990"/><path d="M 810 840 V 895 H 843"/><path d="M 1235 748 V 835 Q 1235 852 1252 852 H 1290 V 990"/></g>
         <g className="conduit-clamps">{[[210,800],[210,922],[1150,805],[1150,922],[810,794],[936,858],[1060,929],[1235,801],[1290,910]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-11} y={y-6} width="22" height="12" rx="2"/><circle cx={x-7} cy={y} r="2"/><circle cx={x+7} cy={y} r="2"/></g>)}</g>
+        <g className="conduit-couplers">{[[210,764],[210,977],[810,767],[810,882],[1060,977],[1150,767],[1150,947],[1235,767],[1290,977]].map(([x,y]) => <g key={`${x}-${y}`}><rect x={x-17} y={y-9} width="34" height="18" rx="3"/><path d={`M ${x-10} ${y-7} V ${y+7} M ${x+10} ${y-7} V ${y+7}`}/></g>)}</g>
         <g className="conduit-boxes"><rect x="172" y="980" width="75" height="52" rx="4"/><rect x="1021" y="980" width="78" height="58" rx="5"/><rect x="1251" y="980" width="78" height="58" rx="5"/>{[[190,1004],[210,1004],[230,1004],[1040,1005],[1078,1005],[1270,1005],[1308,1005]].map(([x,y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6"/>)}</g>
         <text x="229" y="1074">PVC 管</text><text x="865" y="1074">金屬管</text><text x="1165" y="1074">PVC 管</text>
       </svg>}
       <svg className="wireway-layer" viewBox={`0 0 1380 ${stageHeight}`} aria-label="配線線槽" role="img">
-        {horizontalWirewayCenters.map((center) => <rect data-fixed-wireway="horizontal" key={`h-${center}`} x="12" y={center - 16} width="1356" height="32" rx="6" />)}
-        {verticalWirewayCenters.map((center) => <rect data-fixed-wireway="vertical" key={`v-${center}`} x={center - 14} y="24" width="28" height={isMotorCabinet ? 706 : stageHeight - 53} rx="6" />)}
+        {isMotorCabinet && <defs><pattern id="slot-horizontal" width="12" height="32" patternUnits="userSpaceOnUse"><rect width="12" height="32" fill="#59676b"/><rect x="4" y="4" width="5" height="24" rx="1" fill="#26343a"/></pattern><pattern id="slot-vertical" width="28" height="12" patternUnits="userSpaceOnUse"><rect width="28" height="12" fill="#59676b"/><rect x="4" y="4" width="20" height="5" rx="1" fill="#26343a"/></pattern></defs>}
+        {horizontalWirewayCenters.map((center) => <rect data-fixed-wireway="horizontal" key={`h-${center}`} x="12" y={center - 16} width="1356" height="32" rx="3" fill={isMotorCabinet ? 'url(#slot-horizontal)' : undefined} />)}
+        {verticalWirewayCenters.map((center) => <rect data-fixed-wireway="vertical" key={`v-${center}`} x={center - 14} y="24" width="28" height={isMotorCabinet ? 706 : stageHeight - 53} rx="3" fill={isMotorCabinet ? 'url(#slot-vertical)' : undefined} />)}
       </svg>
       <svg className="wire-layer" viewBox={`0 0 1380 ${stageHeight}`} aria-label="電線">
         {answerVisible && <g aria-label="參考接線圖層" className="reference-wires">{question.referenceNets[referenceNetIndex].slice(1).map((id) => {
