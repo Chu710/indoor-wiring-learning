@@ -48,10 +48,14 @@ describe('workspace wiring', () => {
     Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 1000 });
     Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 800 });
     const wheel = new WheelEvent('wheel', { deltaY: -120, clientX: 600, clientY: 300, bubbles: true, cancelable: true });
-    act(() => { canvas.dispatchEvent(wheel); });
+    act(() => { screen.getByLabelText('元件放置區').dispatchEvent(wheel); });
     expect(wheel.defaultPrevented).toBe(true);
     expect(screen.getByLabelText('目前縮放比例').textContent).toBe('112%');
     expect(canvas.querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('calc(50% - 12px)');
+    const emptyAreaWheel = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+    act(() => { canvas.dispatchEvent(emptyAreaWheel); });
+    expect(emptyAreaWheel.defaultPrevented).toBe(false);
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('112%');
   });
   it('shows illustrated devices and a wireway behind the interactive terminals', () => {
     render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
