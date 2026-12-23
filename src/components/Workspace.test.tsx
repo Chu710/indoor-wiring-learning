@@ -85,7 +85,7 @@ describe('workspace wiring', () => {
     render(<Workspace question={b11Question} wires={wires} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
     const visibleWires = screen.getByLabelText('電線').querySelectorAll('g[role="button"]');
     expect(visibleWires).toHaveLength(2);
-    expect([...visibleWires].map((wire) => wire.getAttribute('opacity'))).toEqual(['0.15', '1']);
+    expect([...visibleWires].map((wire) => wire.getAttribute('opacity'))).toEqual(['0.6', '1']);
     expect(screen.getByLabelText('配線線槽').querySelectorAll('path[data-wireway-for]')).toHaveLength(0);
     expect(screen.getByLabelText('配線線槽').querySelectorAll('rect[data-fixed-wireway]')).toHaveLength(12);
     fireEvent.click(screen.getByRole('button', { name: /查看第 1 條線/ }));

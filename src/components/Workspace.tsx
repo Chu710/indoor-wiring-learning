@@ -8,6 +8,8 @@ interface Props {
   wires: Wire[];
   color: WireColor;
   answerVisible?: boolean;
+  onColor?: (color: WireColor) => void;
+  onCheck?: () => void;
   onAddWire: (from: string, to: string, color: WireColor) => void;
   onRemoveWire: (id: string) => void;
   onMovePart: (id: string, x: number, y: number) => void;
@@ -23,7 +25,7 @@ function pinMeaning(label: string): string | null {
   return null;
 }
 
-export function Workspace({ question, wires, color, answerVisible = false, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
+export function Workspace({ question, wires, color, answerVisible = false, onColor, onCheck, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
   const isLargeQuestion = 'number' in question && typeof question.number === 'number' && question.number >= 4;
   const stageHeight = isLargeQuestion ? 1000 : 900;
   const movePartWithinStage = (id: string, x: number, y: number) => {
@@ -36,6 +38,20 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
   const pointerOrigin = useRef<string | null>(null);
   const suppressClick = useRef<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fitToView = () => {
+    const scroll = scrollRef.current;
+    if (!scroll || scroll.clientWidth < 100) return;
+    setZoom(Math.max(0.55, Math.min(1, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
+  };
+  useEffect(() => {
+    fitToView();
+    const scroll = scrollRef.current;
+    if (!scroll || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => fitToView());
+    observer.observe(scroll);
+    return () => observer.disconnect();
+  }, [stageHeight]);
   const [selectedWire, setSelectedWire] = useState<string | null>(null);
   const [showAllWires, setShowAllWires] = useState(true);
   const [referenceNetIndex, setReferenceNetIndex] = useState(0);
@@ -63,12 +79,13 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
     setStart(null);
   };
   return <section className="workspace-panel" aria-label="接線工作區">
-    <div className="workspace-toolbar"><h2>控制箱接線工作區</h2><span>{wires.length} 條線</span><button onClick={() => setZoom(Math.max(0.7, zoom - 0.1))}>縮小</button><button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))}>放大</button></div>
+    <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom"><button type="button" onClick={() => setZoom(Math.max(0.55, Math.round((zoom - 0.1) * 100) / 100))}>縮小</button><button type="button" onClick={() => setZoom(Math.min(1.5, Math.round((zoom + 0.1) * 100) / 100))}>放大</button><button type="button" onClick={fitToView}>全圖</button></div></div>
+    {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{onColor && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
     <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個橘色端子，再點第二個橘色端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個橘色端子完成接線。` : '選第一個橘色端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
-    <div className="workspace-scroll"><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+    <div className="workspace-scroll" ref={scrollRef}><div className="workspace-stage-frame" style={{ width: 1380 * zoom, height: stageHeight * zoom }}><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
       const id = event.dataTransfer.getData('text/plain');
       if (!question.parts.some((part) => part.id === id)) return;
@@ -89,7 +106,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
         {wires.map((wire, index) => {
           const path = pathBetween(wire.from, wire.to, index);
           if (!path || (!showAllWires && wire.id !== focusedWire?.id)) return null;
-          return <g key={wire.id} role="button" tabIndex={0} opacity={wire.id === focusedWire?.id ? 1 : 0.15} aria-label={`選取 ${terminalName(wire.from)} 至 ${terminalName(wire.to)} 的線`} onClick={() => setSelectedWire(wire.id)} onKeyDown={(event) => { if (event.key === 'Enter') setSelectedWire(wire.id); if (event.key === 'Delete') onRemoveWire(wire.id); }}>
+          return <g key={wire.id} role="button" tabIndex={0} opacity={wire.id === focusedWire?.id ? 1 : 0.6} aria-label={`選取 ${terminalName(wire.from)} 至 ${terminalName(wire.to)} 的線`} onClick={() => setSelectedWire(wire.id)} onKeyDown={(event) => { if (event.key === 'Enter') setSelectedWire(wire.id); if (event.key === 'Delete') onRemoveWire(wire.id); }}>
             <path d={path} fill="none" stroke="transparent" strokeWidth="16" />
             <path d={path} fill="none" stroke={wire.color} strokeWidth={focusedWire?.id === wire.id ? 5 : 3} className="visible-wire" />
           </g>;
@@ -115,7 +132,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onAdd
             }
           }} onPointerCancel={() => { pointerOrigin.current = null; }}><span>{pinMeaning(pin.label) ?? pin.label}</span></button>)}
       </div>)}
-    </div></div>
+    </div></div></div>
     {selectedWire && <button className="delete-wire" onClick={() => { onRemoveWire(selectedWire); setSelectedWire(null); }}>刪除選取的電線</button>}
     <div className="wire-list" aria-label="已接電線">{wires.map((wire, index) => <div className={`wire-list-row ${focusedWire?.id === wire.id ? 'active' : ''}`} key={wire.id}><button type="button" className="wire-focus" onClick={() => setSelectedWire(wire.id)} aria-label={`查看第 ${index + 1} 條線：${terminalName(wire.from)}至${terminalName(wire.to)}`}><i style={{ background: wire.color }} />{index + 1}. {terminalName(wire.from)} → {terminalName(wire.to)}</button><button type="button" className="wire-remove" onClick={() => onRemoveWire(wire.id)} aria-label={`刪除 ${wire.from} 至 ${wire.to} 的線`}>刪除</button></div>)}</div>
   </section>;
