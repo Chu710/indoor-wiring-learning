@@ -26,11 +26,20 @@ import { Workspace } from './Workspace';
 
 const emptyErrors = { danger: 0, structure: 0, function: 0 };
 
+const oldQ2Layout: Record<string, [number, number]> = {
+  supply: [80, 80], nfb: [225, 80], 'pf-a': [385, 80], 'pf-b': [550, 80],
+  stop: [1025, 80], forward: [1205, 80], reverse: [1025, 260],
+  mcf: [225, 390], mcr: [385, 390], thry: [575, 410],
+  'lamp-f': [1205, 260], 'lamp-r': [1025, 410], 'lamp-g': [1205, 410], buzzer: [1025, 530],
+  tb5: [790, 68], tb1: [225, 680], motor: [790, 900], earth: [575, 700],
+};
+
 function positionedQuestion(base: PracticalQuestion, positions?: Record<string, { x: number; y: number }>): PracticalQuestion {
   return { ...base, parts: base.parts.map((part) => {
     const saved = positions?.[part.id];
-    // 舊版草稿的馬達預設在箱門內；只搬移舊預設位置，保留使用者自行拖曳的位置。
-    if (base.id === 'b11-q2-internal-wireway-v5' && part.id === 'motor' && saved?.x === 1205 && saved.y === 680) return part;
+    // 只搬移舊版預設座標，保留使用者自行拖曳的器材與既有接線。
+    const old = oldQ2Layout[part.id];
+    if (base.id === 'b11-q2-internal-wireway-v5' && saved && ((old && saved.x === old[0] && saved.y === old[1]) || (part.id === 'motor' && saved.x === 1205 && saved.y === 680))) return part;
     return { ...part, ...(saved ?? {}) };
   }) };
 }

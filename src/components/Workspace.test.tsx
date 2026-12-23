@@ -15,7 +15,7 @@ describe('workspace wiring', () => {
     expect(screen.getByLabelText('箱內配線盤')).toBeTruthy();
     expect(screen.getByLabelText('箱外操作與負載')).toBeTruthy();
     expect(screen.getByRole('img', { name: '配電箱下方 PVC 管與金屬管' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: '雙門配電箱、固定軌道與箱外配管示意' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: '左右雙開配電箱、固定線槽與箱外配管示意' })).toBeTruthy();
     expect(screen.getByLabelText('元件放置區').className).toContain('motor-cabinet-stage');
   });
   it('connects two terminals with the selected color', () => {

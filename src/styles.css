@@ -311,3 +311,5 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .motor-cabinet-stage .conduit-underlay path { fill: none; stroke: #18262e; stroke-width: 31; stroke-linejoin: round; stroke-linecap: round; }
 .motor-cabinet-stage .conduit-couplers rect { fill: #a2b2b7; stroke: #4b626c; stroke-width: 3; filter: drop-shadow(2px 2px 2px #0008); }
 .motor-cabinet-stage .conduit-couplers path { fill: none; stroke: #e2e9e7; stroke-width: 2; }
+.motor-cabinet-stage .cabinet-scene, .motor-cabinet-stage .wireway-layer, .motor-cabinet-stage .wire-layer, .motor-cabinet-stage .conduit-layer { height: 1250px; }
+.motor-cabinet-stage .wireway-layer { opacity: .8; }
