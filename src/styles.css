@@ -330,3 +330,14 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .alarm-stage .cabinet-zone, .alarm-stage .external-zone, .alarm-stage .wireway-layer { display:none; }
 .alarm-stage .wire-layer { height:1160px; }
 .alarm-stage .part-title { background:#fffdf4; border:1px solid #b39d81; }
+
+.mode-bar {display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; background:#18273b; border:1px solid #354d69; border-radius:10px;}
+.mode-bar select {font:inherit; font-weight:600; padding:9px 12px; background:#243349; color:white; border:1px solid #54708b; border-radius:7px;}
+.mode-bar select.current {background:#9cc7ef; color:#10243c;}
+.mode-bar strong {color:#97e6ed; margin-right:auto;}
+.mode-bar option {background:#23334a; color:white;}
+.light-study {margin-top:14px;}
+.lighting-stage .wire-layer,.lighting-stage .wireway-layer {height:410px;}
+.lighting-stage .cabinet-zone {height:390px; width:1356px;}
+.lighting-stage .cabinet-zone strong,.lighting-stage .external-zone,.wire-list[hidden] {display:none;}
+.practical-workbench .workspace-panel:not(.workspace-expanded) .workspace-scroll:has(.lighting-stage) {height:clamp(330px,36vw,520px);}
