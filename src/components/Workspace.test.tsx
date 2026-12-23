@@ -21,6 +21,10 @@ describe('workspace wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: '全圖' }));
     expect(screen.getByLabelText('目前縮放比例').textContent).toBe('30%');
     expect(screen.getByLabelText('接線畫布').querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('scale(0.3008)');
+    Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 2400 });
+    Object.defineProperty(scroll, 'clientHeight', { configurable: true, value: 1900 });
+    fireEvent.click(screen.getByRole('button', { name: '全圖' }));
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('100%');
     fireEvent.click(screen.getByRole('button', { name: '放大接線區' }));
     expect(workbench.className).toContain('workspace-expanded');
     fireEvent.keyDown(window, { key: 'Escape' });

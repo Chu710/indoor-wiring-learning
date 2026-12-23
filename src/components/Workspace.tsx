@@ -69,7 +69,7 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     const scroll = scrollRef.current;
     if (!scroll || scroll.clientWidth < 100 || scroll.clientHeight < 100) return;
     manualZoom.current = false;
-    setZoom(Math.max(0.1, Math.min(2.5, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
+    setZoom(Math.max(0.1, Math.min(1, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
     setPan({ x: 0, y: 0 });
   };
   useEffect(() => {
