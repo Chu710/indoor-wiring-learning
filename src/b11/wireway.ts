@@ -48,3 +48,8 @@ export function routeQ2MotorThroughConduit(a: Point, b: Point, fromPart: Point, 
   const busY = 890 + offset;
   return [a, { x: fromX, y: a.y }, { x: fromX, y: busY }, { x: pipeX, y: busY }, { x: pipeX, y: b.y }, b];
 }
+
+/** Connections between two motor terminals stay inside the motor housing. */
+export function routeQ2MotorJumper(a: Point, b: Point): Point[] {
+  return a.y === b.y ? [a, b] : [a, { x: a.x, y: b.y }, b];
+}

@@ -84,6 +84,12 @@ describe('workspace wiring', () => {
     expect(path).toContain('L 873 890');
     expect(path).toContain('L 873 1086');
   });
+  it('keeps motor terminal jumpers inside the motor instead of sending them outside the pipe', () => {
+    const wires: Wire[] = [{ id: 'motor-jumper', from: 'motor.6', to: 'motor.7', color: 'red', createdAt: 1 }];
+    render(<Workspace question={b11Question} wires={wires} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);
+    const path = screen.getByLabelText('電線').querySelector('.visible-wire')?.getAttribute('d');
+    expect(path).toBe('M 926 1110 L 926 1134 L 820 1134');
+  });
 
   it('shows the selected start terminal and allows clicking its label to finish a wire', () => {
     const onAddWire = vi.fn();

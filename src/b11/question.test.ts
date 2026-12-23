@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { b11Question, validateQuestion } from './question';
 import { partVisualHeight } from './partGeometry';
-import { q2HorizontalWireways, q2VerticalWireways, routeQ2MotorThroughConduit, routeThroughWireway } from './wireway';
+import { q2HorizontalWireways, q2VerticalWireways, routeQ2MotorJumper, routeQ2MotorThroughConduit, routeThroughWireway } from './wireway';
 
 describe('B11 question fixture', () => {
   it('contains the single-phase forward and reverse control components', () => {
@@ -45,11 +45,16 @@ describe('B11 question fixture', () => {
     let lane = 0;
     for (const net of b11Question.referenceNets) for (let index = 1; index < net.length; index += 1) {
       const from = byTerminal.get(net[index - 1])!; const to = byTerminal.get(net[index])!;
-      const motorAt = net[index - 1].startsWith('motor.') ? 'from' : net[index].startsWith('motor.') ? 'to' : null;
-      const points = motorAt
-        ? routeQ2MotorThroughConduit(from.terminal, to.terminal, from.part, to.part, lane++, motorAt)
-        : routeThroughWireway(from.terminal, to.terminal, from.part, to.part, lane++, q2VerticalWireways, q2HorizontalWireways);
+      const wireLane = lane++;
+      const motorJumper = net[index - 1].startsWith('motor.') && net[index].startsWith('motor.');
+      const motorAt = motorJumper ? null : net[index - 1].startsWith('motor.') ? 'from' : net[index].startsWith('motor.') ? 'to' : null;
+      const points = motorJumper
+        ? routeQ2MotorJumper(from.terminal, to.terminal)
+        : motorAt
+        ? routeQ2MotorThroughConduit(from.terminal, to.terminal, from.part, to.part, wireLane, motorAt)
+        : routeThroughWireway(from.terminal, to.terminal, from.part, to.part, wireLane, q2VerticalWireways, q2HorizontalWireways);
       if (motorAt) expect(points.some(point => Math.abs(point.x - 873) <= 6 && Math.abs(point.y - 890) <= 6), `${net[index - 1]} → ${net[index]} misses motor conduit`).toBe(true);
+      if (motorJumper) expect(points.every(point => point.x >= 820 && point.x <= 926 && point.y >= 1010 && point.y <= 1166), `${net[index - 1]} → ${net[index]} leaves motor housing`).toBe(true);
       for (let segment = 1; segment < points.length; segment += 1) {
         for (const part of b11Question.parts) {
           if ((segment === 1 && part.id === net[index - 1].split('.')[0]) || (segment === points.length - 1 && part.id === net[index].split('.')[0])) continue;

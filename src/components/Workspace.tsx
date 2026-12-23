@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { B11Question, Wire, WireColor } from '../b11/types';
 import { partVisualHeight } from '../b11/partGeometry';
-import { horizontalWirewayCenters, verticalWirewayCenters, q2HorizontalWireways, q2VerticalWireways, routeQ2MotorThroughConduit, wirewayPath } from '../b11/wireway';
+import { horizontalWirewayCenters, verticalWirewayCenters, q2HorizontalWireways, q2VerticalWireways, routeQ2MotorJumper, routeQ2MotorThroughConduit, wirewayPath } from '../b11/wireway';
 import { DeviceGraphic } from './DeviceGraphic';
 import { CabinetScene } from './CabinetScene';
 
@@ -125,6 +125,9 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     const a = locations.get(from); const b = locations.get(to);
     const fromPart = partLocations.get(from); const toPart = partLocations.get(to);
     if (!a || !b || !fromPart || !toPart) return null;
+    if (isMotorCabinet && from.startsWith('motor.') && to.startsWith('motor.')) {
+      return routeQ2MotorJumper(a, b).map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
+    }
     if (isMotorCabinet && (from.startsWith('motor.') || to.startsWith('motor.'))) {
       return routeQ2MotorThroughConduit(a, b, fromPart, toPart, lane, from.startsWith('motor.') ? 'from' : 'to')
         .map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
