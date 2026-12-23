@@ -19,4 +19,14 @@ describe('first-question device illustrations', () => {
     rerender(<DeviceGraphic part={part('water-system', '水槽電極')} />);
     expect(screen.getByRole('img', { name: /水槽電極/ }).textContent).toContain('E1');
   });
+  it('draws a physical contact at every clickable terminal coordinate', () => {
+    const breaker: Part = { ...part('breaker', '無熔絲開關'), terminals: [
+      { id: 'breaker.L1', partId: 'breaker', label: 'L1', x: 0, y: 52, allowedColors: ['red'] },
+      { id: 'breaker.L2', partId: 'breaker', label: 'L2', x: 106, y: 52, allowedColors: ['red'] },
+    ] };
+    render(<DeviceGraphic part={breaker} />);
+    const drawing = screen.getByRole('img', { name: /無熔絲開關/ });
+    expect(drawing.querySelector('[data-device-terminal="breaker.L1"] circle')?.getAttribute('cx')).toBe('0');
+    expect(drawing.querySelector('[data-device-terminal="breaker.L2"] circle')?.getAttribute('cx')).toBe('106');
+  });
 });

@@ -50,5 +50,15 @@ export function DeviceGraphic({ part }: { part: Part }) {
     default:
       drawing = <><rect x="14" y="12" width="72" height="56" rx="6" fill={dark} stroke="#a8bdc8" strokeWidth="3" /><path d="M 22 40 Q 36 17 50 40 T 78 40" fill="none" stroke="#75cbe6" strokeWidth="5" /></>;
   }
-  return <svg className="device-graphic" viewBox="0 0 100 80" role="img" aria-label={`${part.name}器材示意圖`} preserveAspectRatio="xMidYMid meet">{drawing}</svg>;
+  const height = Math.max(84, 60 + Math.ceil(part.terminals.length / 2) * 24);
+  const face = part.kind === 'motor' ? '#81949a' : part.kind === 'water-system' ? '#b7dce7' : part.kind === 'earth' ? '#c9ded0' : '#35424a';
+  const artworkHeight = Math.min(74, height - 36);
+  const artworkTop = Math.max(34, (height + 30 - artworkHeight) / 2);
+  return <svg className="device-graphic" viewBox={`-13 0 134 ${height}`} role="img" aria-label={`${part.name}器材示意圖`} preserveAspectRatio="none">
+    <rect x="-11" y="30" width="128" height={height - 32} rx="4" fill="#202c32" stroke="#a9b4b5" strokeWidth="2" />
+    <rect x="-5" y="35" width="116" height={height - 41} rx="3" fill={face} stroke="#576c75" strokeWidth="2" />
+    <path d={`M -2 39 H 108 M -2 ${height - 9} H 108`} stroke="#b7c5c6" strokeOpacity=".55" strokeWidth="2" />
+    {part.terminals.map((pin) => <g key={pin.id} data-device-terminal={pin.id} aria-hidden="true"><rect x={pin.x - 10} y={pin.y - 10} width="20" height="20" rx="2" fill="#c6cbbe" stroke="#6a7778" strokeWidth="2" /><circle cx={pin.x} cy={pin.y} r="5" fill="#697b82" stroke="#e0e3db" strokeWidth="2" /></g>)}
+    <svg x="13" y={artworkTop} width="80" height={artworkHeight} viewBox="0 0 100 80" preserveAspectRatio="xMidYMid meet">{drawing}</svg>
+  </svg>;
 }

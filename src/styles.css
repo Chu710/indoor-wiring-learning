@@ -287,3 +287,15 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .motor-cabinet-stage .conduit-boxes rect { fill: #87979a; stroke: #d9e1dd; stroke-width: 4; filter: drop-shadow(4px 5px 3px #000a); }
 .motor-cabinet-stage .conduit-boxes circle { fill: #c64a4c; stroke: #e8ece6; stroke-width: 2; }
 .motor-cabinet-stage .conduit-layer text { font-size: 16px; font-weight: 700; fill: #dbe7e7; letter-spacing: 2px; }
+
+/* 接線點直接覆在器材端子上，不再以卡片外緣的橘色圓點表示。 */
+.circuit-part, .motor-cabinet-stage .circuit-part { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.part-title, .motor-cabinet-stage .part-title { display: inline-block; position: relative; margin: 0 2px; min-height: 29px; padding: 4px 5px; border-radius: 3px; background: #e8ece5; color: #20343c; box-shadow: 0 2px 4px #0006; }
+.device-graphic, .circuit-part.contactor .device-graphic, .circuit-part.overload .device-graphic, .circuit-part.terminal-block .device-graphic, .circuit-part.motor .device-graphic { left: -13px; top: 0; width: 134px; height: 100%; filter: drop-shadow(3px 5px 4px #0009); }
+.terminal { width: 26px; height: 26px; }
+.terminal::before { inset: 2px; border-radius: 3px; background: linear-gradient(135deg, #d7daca, #8f9b99); border: 2px solid #4b6068; box-shadow: inset 0 0 0 2px #b8c3bf, 0 1px 3px #0009; }
+.terminal::after { content: ''; position: absolute; left: 9px; top: 12px; width: 8px; height: 2px; border-radius: 1px; background: #43565c; pointer-events: none; }
+.terminal.active::before { outline: 4px solid #52e1d3; }
+.terminal.focused-terminal::before { outline: 4px solid #f7d473; box-shadow: 0 0 0 8px #f7d47355; }
+.terminal span { top: -14px; left: 15px; background: #f5f7f1; box-shadow: 0 1px 3px #0006; }
+.terminal:nth-child(odd) span { left: auto; right: 15px; }
