@@ -18,14 +18,25 @@ describe('workspace wiring', () => {
     const scroll = workbench.querySelector('.workspace-scroll')!;
     Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 700 });
     Object.defineProperty(scroll, 'clientHeight', { configurable: true, value: 400 });
-    fireEvent.click(screen.getByRole('button', { name: '適合寬度' }));
-    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('49%');
     fireEvent.click(screen.getByRole('button', { name: '全圖' }));
-    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('35%');
+    expect(screen.getByLabelText('目前縮放比例').textContent).toBe('30%');
+    expect(screen.getByLabelText('接線畫布').querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('scale(0.3008)');
     fireEvent.click(screen.getByRole('button', { name: '放大接線區' }));
     expect(workbench.className).toContain('workspace-expanded');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(workbench.className).not.toContain('workspace-expanded');
+  });
+  it('pans the enlarged drawing without moving a device', () => {
+    const onMovePart = vi.fn();
+    render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={onMovePart} />);
+    const canvas = screen.getByLabelText('接線畫布');
+    Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 700 });
+    Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 400 });
+    fireEvent.pointerDown(screen.getByLabelText('元件放置區'), { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(canvas, { clientX: 180, clientY: 130, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(canvas.querySelector('.workspace-stage-frame')?.getAttribute('style')).toContain('calc(50% + 80px)');
+    expect(onMovePart).not.toHaveBeenCalled();
   });
   it('shows illustrated devices and a wireway behind the interactive terminals', () => {
     render(<Workspace question={b11Question} wires={[]} color="red" onAddWire={vi.fn()} onRemoveWire={vi.fn()} onMovePart={vi.fn()} />);

@@ -43,33 +43,44 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
   const pointerOrigin = useRef<string | null>(null);
   const suppressClick = useRef<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [expanded, setExpanded] = useState(false);
   const manualZoom = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panOrigin = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const clampPan = (x: number, y: number, scale: number) => {
+    const viewport = scrollRef.current;
+    if (!viewport) return { x: 0, y: 0 };
+    const limitX = Math.max(0, (1380 * scale - viewport.clientWidth) / 2 + 24);
+    const limitY = Math.max(0, (stageHeight * scale - viewport.clientHeight) / 2 + 24);
+    return { x: Math.max(-limitX, Math.min(limitX, x)), y: Math.max(-limitY, Math.min(limitY, y)) };
+  };
   const changeZoom = (step: number) => {
     manualZoom.current = true;
-    setZoom((current) => Math.max(0.35, Math.min(2.5, Math.round((current + step) * 100) / 100)));
-  };
-  const fitToWidth = () => {
-    const scroll = scrollRef.current;
-    if (!scroll || scroll.clientWidth < 100) return;
-    manualZoom.current = false;
-    setZoom(Math.max(0.35, Math.min(1.5, (scroll.clientWidth - 24) / 1380)));
+    const next = Math.max(0.1, Math.min(2.5, Math.round((zoom + step) * 100) / 100));
+    setZoom(next);
+    setPan((current) => clampPan(current.x, current.y, next));
   };
   const fitToView = () => {
     const scroll = scrollRef.current;
-    if (!scroll || scroll.clientWidth < 100) return;
+    if (!scroll || scroll.clientWidth < 100 || scroll.clientHeight < 100) return;
     manualZoom.current = false;
-    setZoom(Math.max(0.35, Math.min(1.5, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
+    setZoom(Math.max(0.1, Math.min(2.5, (scroll.clientWidth - 24) / 1380, (scroll.clientHeight - 24) / stageHeight)));
+    setPan({ x: 0, y: 0 });
   };
   useEffect(() => {
-    fitToWidth();
+    fitToView();
     const scroll = scrollRef.current;
     if (!scroll || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => { if (!manualZoom.current) fitToWidth(); });
+    const observer = new ResizeObserver(() => {
+      if (!manualZoom.current) fitToView();
+      else setPan((current) => clampPan(current.x, current.y, zoomRef.current));
+    });
     observer.observe(scroll);
     return () => observer.disconnect();
-  }, [stageHeight]);
+  }, [stageHeight, expanded]);
   useEffect(() => {
     if (!expanded) return;
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
@@ -104,13 +115,21 @@ export function Workspace({ question, wires, color, answerVisible = false, onCol
     setStart(null);
   };
   return <section className={`workspace-panel ${expanded ? 'workspace-expanded' : ''}`} aria-label="接線工作區">
-    <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom" aria-label="接線畫面縮放"><button type="button" onClick={() => changeZoom(-0.15)} disabled={zoom <= 0.35}>縮小</button><span aria-label="目前縮放比例">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => changeZoom(0.15)} disabled={zoom >= 2.5}>放大</button><button type="button" onClick={fitToWidth}>適合寬度</button><button type="button" onClick={fitToView}>全圖</button><button type="button" aria-pressed={expanded} onClick={() => setExpanded((value) => !value)}>{expanded ? '縮回畫面' : '放大接線區'}</button></div></div>
+    <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom" aria-label="接線畫面縮放"><button type="button" onClick={() => changeZoom(-0.15)} disabled={zoom <= 0.1}>縮小</button><span aria-label="目前縮放比例">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => changeZoom(0.15)} disabled={zoom >= 2.5}>放大</button><button type="button" onClick={fitToView}>全圖</button><button type="button" aria-pressed={expanded} onClick={() => { manualZoom.current = false; setExpanded((value) => !value); }}>{expanded ? '縮回畫面' : '放大接線區'}</button></div></div>
     {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{onColor && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
     <div className="layout-reference"><p className="workspace-help">箱內器材與箱外操作區已分開。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。{isMotorCabinet && ' 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。'}</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>
     <div className="connection-status" role="status">{start ? `已選起點：${terminalName(start)}。請點第二個器材端子完成接線。` : '選第一個器材端子開始接線。'}</div>
     <div className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
-    <div className="workspace-scroll" ref={scrollRef}><div className="workspace-stage-frame" style={{ width: 1380 * zoom, height: stageHeight * zoom }}><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''} ${isMotorCabinet ? 'motor-cabinet-stage' : ''}`} aria-label="元件放置區" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', height: stageHeight }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+    <div className="workspace-scroll" ref={scrollRef} aria-label="接線畫布" onPointerDown={(event) => {
+      if (event.target instanceof Element && event.target.closest('.circuit-part, button, .wire-list')) return;
+      panOrigin.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }} onPointerMove={(event) => {
+      const origin = panOrigin.current;
+      if (!origin) return;
+      setPan(clampPan(origin.panX + event.clientX - origin.x, origin.panY + event.clientY - origin.y, zoom));
+    }} onPointerUp={() => { panOrigin.current = null; }} onPointerCancel={() => { panOrigin.current = null; }}><div className="workspace-stage-frame" style={{ width: 1380, height: stageHeight, left: `calc(50% + ${pan.x}px)`, top: `calc(50% + ${pan.y}px)`, transform: `translate(-50%, -50%) scale(${zoom})` }}><div className={`workspace-stage ${isLargeQuestion ? 'q4-stage' : ''} ${isMotorCabinet ? 'motor-cabinet-stage' : ''}`} aria-label="元件放置區" style={{ height: stageHeight }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
       const id = event.dataTransfer.getData('text/plain');
       if (!question.parts.some((part) => part.id === id)) return;
