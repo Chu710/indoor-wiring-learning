@@ -341,3 +341,20 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .lighting-stage .cabinet-zone {height:390px; width:1356px;}
 .lighting-stage .cabinet-zone strong,.lighting-stage .external-zone,.wire-list[hidden] {display:none;}
 .practical-workbench .workspace-panel:not(.workspace-expanded) .workspace-scroll:has(.lighting-stage) {height:clamp(330px,36vw,520px);}
+
+.demo-guide {margin:12px 0; padding:16px 20px; background:#183348; border:1px solid #508291; border-radius:12px;}
+.demo-guide > div {display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center;}
+.demo-guide progress {width:100%; height:8px; accent-color:#5ed6cf; margin-top:14px;}
+.demo-guide p {font-size:17px; line-height:1.6; overflow-wrap:anywhere;}
+.demo-guide label {display:flex; align-items:center; gap:12px;}
+.demo-guide input[type=range] {flex:1; min-width:100px; accent-color:#5ed6cf;}
+.demo-guide select {font:inherit; padding:8px; color:#fff; background:#243e55; border:1px solid #64879a; border-radius:6px;}
+.draft-notice {color:#98c5d6; padding:0 12px; font-size:14px;}
+@media(max-width:600px) {
+ .mode-bar {gap:8px; padding:10px;}
+ .mode-bar > strong {flex-basis:100%; order:-1;}
+ .mode-bar button {padding:10px; flex:1 1 auto;}
+ .mode-bar select {max-width:100%;}
+ .demo-guide {padding:14px;}
+ .demo-guide p {font-size:15px;}
+}
