@@ -1,4 +1,4 @@
-import { AlarmModes } from './AlarmModes';
+import { WiringModes } from './WiringModes';
 import { useEffect, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
 import { publicAssetPath } from '../config/publicAssetPath';
@@ -180,10 +180,15 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     onLoadReference: loadReference,
   };
 
+  const removeWire = (id: string) => {
+    setWires(existing => existing.filter(wire => wire.id !== id));
+    setSegmentComplete(false);
+    resetCheck();
+  };
   const board = <>
     <div className="practical-workbench">
     <PartsPanel question={question} />
-    <Workspace question={question} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={(id) => { setWires((existing) => existing.filter((wire) => wire.id !== id)); setSegmentComplete(false); resetCheck(); }} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
+    <Workspace question={question} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={removeWire} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
     {simulation.kind === 'liquid-level'
       ? <LiquidLevelTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
       : simulation.kind === 'fault-alarm'
@@ -203,6 +208,6 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
       <strong>{question.title}</strong><span>{question.number >= 4 ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
     <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {({ 4: '41', 5: '52', 6: '63' } as const)[question.number as 4 | 5 | 6]}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, ({ 4: 'b11-q4-official-layout.png', 5: 'b11-q5-official-layout.png', 6: 'b11-q6-official-layout.png' } as const)[question.number as 4 | 5 | 6])} alt={`第${({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
-    {question.number === 3 ? <AlarmModes question={question}>{board}</AlarmModes> : board}
+    <WiringModes question={question} wires={wires} onAddWire={addWire} onRemoveWire={removeWire}>{board}</WiringModes>
   </>;
 }
