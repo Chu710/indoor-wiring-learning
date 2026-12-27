@@ -54,9 +54,6 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .workspace-scroll { position: relative; overflow: hidden; flex: 1; min-height: 420px; background: #102036; border: 1px solid #3c5574; border-radius: 10px; touch-action: none; cursor: grab; }
 .workspace-scroll:active { cursor: grabbing; }
 .workspace-stage { position: relative; width: 1380px; height: 900px; background-image: linear-gradient(#24405a 1px,transparent 1px), linear-gradient(90deg,#24405a 1px,transparent 1px); background-size: 25px 25px; }
-.workspace-stage.q4-stage { height: 1000px; }
-.q4-stage .cabinet-zone, .q4-stage .external-zone { height: 978px; }
-.q4-stage .wireway-layer, .q4-stage .wire-layer { height: 1000px; }
 .cabinet-zone, .external-zone { position: absolute; top: 8px; height: 878px; z-index: 0; border-radius: 9px; }
 .cabinet-zone { left: 10px; width: 956px; background: #d3d8d8; border: 10px solid #66727a; box-shadow: inset 0 0 0 3px #a9b4b9; }
 .external-zone { left: 986px; width: 382px; background: #deebef; border: 4px solid #8da7b1; }
@@ -273,21 +270,17 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
   .practical-workbench > .parts-panel { max-height: 230px; }
 }
 
-/* 第二題：以可操作的器材與端子呈現配電箱、箱門和箱外管路。 */
-.motor-cabinet-stage { background: #111a24 !important; border: 0 !important; box-shadow: none !important; }
-.motor-cabinet-stage .cabinet-zone { left: 18px; top: 20px; width: 948px; height: 724px; border: 8px solid #545d61; border-radius: 4px; background: linear-gradient(115deg, #a6abad, #c0c4c1 48%, #949b9d); box-shadow: inset 0 0 0 4px #d3d6d3, inset 0 0 25px #4c555d66, 8px 11px 14px #0009; }
-.motor-cabinet-stage .cabinet-zone::before { content: ''; position: absolute; inset: 30px 18px 20px; border: 3px solid #747f83; background: repeating-linear-gradient(90deg, #afb5b5 0 186px, #848e91 187px 204px, #bbc0bd 205px 221px); opacity: .55; }
-.motor-cabinet-stage .cabinet-zone::after { content: ''; position: absolute; right: -15px; top: -8px; bottom: -8px; width: 18px; background: linear-gradient(90deg, #4b555a, #aab2b2 42%, #364046); border-left: 2px solid #343e44; }
-.motor-cabinet-stage .external-zone { left: 972px; top: 20px; width: 390px; height: 724px; border: 8px solid #555f64; border-radius: 3px; background: linear-gradient(105deg, #a8afb0, #c5c9c6 65%, #8c9699); box-shadow: inset 0 0 0 4px #d2d6d2, 8px 11px 14px #0009; }
-.motor-cabinet-stage .external-zone::before { content: ''; position: absolute; inset: 30px 15px 19px; border: 2px solid #798387; background: linear-gradient(90deg, #aab2b3, #c8cdca 55%, #9fa9aa); opacity: .5; }
-.motor-cabinet-stage .cabinet-zone strong, .motor-cabinet-stage .external-zone strong { z-index: 1; top: 8px; color: #263338; background: #e3e8e3; padding: 3px 7px; font-size: 12px; border-radius: 2px; }
-.motor-cabinet-stage .wireway-layer { height: 1120px; opacity: .74; fill: #59666b; stroke: #c0c7c8; stroke-width: 2; }
-.motor-cabinet-stage .wireway-layer rect { stroke-dasharray: 8 3; }
-.motor-cabinet-stage .wire-layer { height: 1120px; }
-.motor-cabinet-stage .circuit-part { background: #d4dbd9; border: 1px solid #778f99; border-radius: 3px; box-shadow: 2px 4px 7px #0007; }
-.motor-cabinet-stage .part-title { background: #eef0e8; color: #213944; border-radius: 2px 2px 0 0; }
-.motor-cabinet-stage .circuit-part.motor { background: #aebdc3; border-color: #61737b; }
-.motor-cabinet-stage .conduit-layer { position: absolute; inset: 0; width: 1380px; height: 1120px; z-index: 0; pointer-events: none; }
+/* 六題共用的雙開箱體、固定線槽、DIN 軌和箱外配管。 */
+.motor-cabinet-stage { background:#111a24 !important; border:0 !important; box-shadow:none !important; }
+.motor-cabinet-stage .cabinet-zone, .motor-cabinet-stage .external-zone { display:none; }
+.motor-cabinet-stage .conduit-layer, .motor-cabinet-stage .cabinet-scene {
+  position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;
+}
+.motor-cabinet-stage .wireway-layer, .motor-cabinet-stage .wire-layer {height:100%;}
+.motor-cabinet-stage .wireway-layer {opacity:.8; stroke:#aebaba; stroke-width:3;}
+.motor-cabinet-stage .wireway-layer pattern rect {stroke:none;}
+.motor-cabinet-stage .circuit-part.motor {background:#aebdc3; border-color:#61737b;}
+.cabinet-scene text {font:700 14px "Noto Sans TC","Microsoft JhengHei",sans-serif; fill:#2c3e43; letter-spacing:1px;}
 .motor-cabinet-stage .conduit-pvc path, .motor-cabinet-stage .conduit-metal path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 23; }
 .motor-cabinet-stage .conduit-pvc path { stroke: url(#pvc-conduit); filter: drop-shadow(4px 5px 3px #0008); }
 .motor-cabinet-stage .conduit-metal path { stroke: url(#metal-conduit); filter: drop-shadow(4px 5px 3px #000a); }
@@ -306,31 +299,15 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .terminal::after { content: ''; position: absolute; left: 9px; top: 12px; width: 8px; height: 2px; border-radius: 1px; background: #43565c; pointer-events: none; }
 .terminal.active::before { outline: 4px solid #52e1d3; }
 .terminal.focused-terminal::before { outline: 4px solid #f7d473; box-shadow: 0 0 0 8px #f7d47355; }
-.terminal span { top: -14px; left: 15px; background: #f5f7f1; box-shadow: 0 1px 3px #0006; }
-.terminal:nth-child(odd) span { left: auto; right: 15px; }
+.motor-cabinet-stage .terminal span { top: -5px; left: 25px; right: auto; line-height: 15px; pointer-events: none; background: #f5f7f1; box-shadow: 0 1px 3px #0006; }
+.motor-cabinet-stage .terminal:nth-child(even) span { left: auto; right: 25px; }
 
-/* 第二題實體配置：箱體背板、五金、DIN 軌、開孔線槽及管接頭。 */
-.motor-cabinet-stage .cabinet-zone, .motor-cabinet-stage .external-zone { background: transparent; border: 0; box-shadow: none; }
-.motor-cabinet-stage .cabinet-zone::before, .motor-cabinet-stage .cabinet-zone::after, .motor-cabinet-stage .external-zone::before { content: none; }
-.motor-cabinet-stage .cabinet-zone strong, .motor-cabinet-stage .external-zone strong { display: none; }
-.motor-cabinet-stage .cabinet-scene { position: absolute; inset: 0; width: 1380px; height: 1120px; z-index: 0; pointer-events: none; }
-.cabinet-scene text { font: 700 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif; fill: #2c3e43; letter-spacing: 1px; }
-.motor-cabinet-stage .wireway-layer { opacity: .92; stroke: #aebaba; stroke-width: 3; }
-.motor-cabinet-stage .wireway-layer rect { stroke-dasharray: none; }
 .motor-cabinet-stage .conduit-underlay path { fill: none; stroke: #18262e; stroke-width: 31; stroke-linejoin: round; stroke-linecap: round; }
 .motor-cabinet-stage .conduit-underlay .motor-conduit { stroke-width: 58; }
 .motor-cabinet-stage .conduit-metal .motor-conduit { stroke-width: 46; }
 .motor-cabinet-stage .conduit-rim-layer { position: absolute; inset: 0; width: 1380px; height: 1250px; z-index: 3; pointer-events: none; }
 .motor-cabinet-stage .conduit-couplers rect { fill: #a2b2b7; stroke: #4b626c; stroke-width: 3; filter: drop-shadow(2px 2px 2px #0008); }
 .motor-cabinet-stage .conduit-couplers path { fill: none; stroke: #e2e9e7; stroke-width: 2; }
-.motor-cabinet-stage .cabinet-scene, .motor-cabinet-stage .wireway-layer, .motor-cabinet-stage .wire-layer, .motor-cabinet-stage .conduit-layer { height: 1250px; }
-.motor-cabinet-stage .wireway-layer { opacity: .8; }
-
-.workspace-stage.alarm-stage { background: linear-gradient(105deg,#725139,#976c49 60%,#624331); }
-.alarm-stage .cabinet-zone, .alarm-stage .external-zone, .alarm-stage .wireway-layer { display:none; }
-.alarm-stage .wire-layer { height:1160px; }
-.alarm-stage .part-title { background:#fffdf4; border:1px solid #b39d81; }
-
 .mode-bar {display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; background:#18273b; border:1px solid #354d69; border-radius:10px;}
 .mode-bar select {font:inherit; font-weight:600; padding:9px 12px; background:#243349; color:white; border:1px solid #54708b; border-radius:7px;}
 .mode-bar select.current {background:#9cc7ef; color:#10243c;}
@@ -363,9 +340,7 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
   .mode-tip {flex-basis:100%;}
 }
 .light-study {margin-top:14px;}
-.lighting-stage .wire-layer,.lighting-stage .wireway-layer {height:410px;}
-.lighting-stage .cabinet-zone {height:390px; width:1356px;}
-.lighting-stage .cabinet-zone strong,.lighting-stage .external-zone,.wire-list[hidden] {display:none;}
+.wire-list[hidden] {display:none;}
 .practical-workbench .workspace-panel:not(.workspace-expanded) .workspace-scroll:has(.lighting-stage) {height:clamp(330px,36vw,520px);}
 
 .demo-guide {margin:12px 0; padding:16px 20px; background:#183348; border:1px solid #508291; border-radius:12px;}

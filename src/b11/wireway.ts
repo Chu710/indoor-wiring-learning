@@ -1,4 +1,5 @@
 type Point = { x: number; y: number };
+import type { CabinetGeometry } from '../practical/cabinetLayout';
 
 // These are usable internal ducts. The cabinet frame itself is deliberately
 // absent so a connection can never take a distracting trip around the border.
@@ -52,4 +53,19 @@ export function routeQ2MotorThroughConduit(a: Point, b: Point, fromPart: Point, 
 /** Connections between two motor terminals stay inside the motor housing. */
 export function routeQ2MotorJumper(a: Point, b: Point): Point[] {
   return a.y === b.y ? [a, b] : [a, { x: a.x, y: b.y }, b];
+}
+
+/** Use the same outlet centres for the pipe artwork, previews and completed wires. */
+export function cabinetPath(layout: CabinetGeometry, from: string, to: string, a: Point, b: Point, fromPart: Point, toPart: Point, lane: number): string {
+  const first = layout.pipes.get(from);
+  const last = layout.pipes.get(to);
+  if (first && !last) return cabinetPath(layout,to,from,b,a,toPart,fromPart,lane);
+  if (!first && !last) return wirewayPath(a,b,fromPart,toPart,lane,layout.vertical,layout.horizontal);
+  const offset = laneOffsets[lane % laneOffsets.length];
+  const bus = layout.horizontal[layout.horizontal.length-1] + offset;
+  const left = (first?.x ?? terminalSideWireway(a.x,fromPart.x,layout.vertical)) + offset;
+  const right = (last?.x ?? terminalSideWireway(b.x,toPart.x,layout.vertical)) + offset;
+  const points = first === last ? routeQ2MotorJumper(a,b)
+    : [a, {x:left,y:a.y}, {x:left,y:bus}, ...(left === right ? [] : [{x:right,y:bus}]), {x:right,y:b.y}, b];
+  return points.map(({x,y},i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ');
 }

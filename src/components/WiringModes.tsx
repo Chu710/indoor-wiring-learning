@@ -5,6 +5,7 @@ import type { PracticalQuestion, WiringQuestion, Wire, WireColor } from '../prac
 import { validatePracticalWiring } from '../practical/validate';
 import { Workspace } from './Workspace';
 import { GuideContext } from './GuideContext';
+import { lightingPositions } from '../practical/cabinetLayout';
 import { sequence } from '../practical/wiringGuide';
 export { sequence } from '../practical/wiringGuide';
 
@@ -22,8 +23,8 @@ export function splitWiring(question: PracticalQuestion) {
   const parts = source.parts.filter(part => part.terminals.some(pin => pins.has(pin.id)));
   const lighting: WiringQuestion = {
     id: 'light-study', title: '電燈分路', source: source.source,
-    parts: parts.map((part, index) => ({
-      ...part, x: 94 + index * 162, y: 120,
+    parts: lightingPositions(parts).map(part => ({
+      ...part,
       terminals: part.terminals.filter(pin => pins.has(pin.id)),
     })),
     referenceNets: lightingNets,

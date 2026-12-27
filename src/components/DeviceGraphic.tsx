@@ -40,6 +40,12 @@ export function DeviceGraphic({ part }: { part: Part }) {
       drawing = <><circle cx="50" cy="40" r="29" fill="#d9eee2" stroke="#3d9266" strokeWidth="3" /><path d="M 50 19 V 49 M 32 49 H 68 M 38 56 H 62 M 44 62 H 56" fill="none" stroke="#23744f" strokeWidth="5" strokeLinecap="round" /></>;
       break;
     case 'selector':
+      if (part.id === 'pc' || part.id === 'ls1' || part.id === 'ls2') {
+        drawing = part.id === 'pc'
+          ? <><rect x="16" y="25" width="62" height="31" rx="5" fill={metal}/><rect x="65" y="25" width="18" height="31" rx="3" fill="#4a9bd3"/>{[22,31,40,49].map(x => <path key={x} d={`M${x} 25l5 31`} stroke="#5c717a" strokeWidth="4"/>)}<circle cx="59" cy="40" r="4" fill="#ffd378"/></>
+          : <><rect x="20" y="28" width="55" height="48" rx="4" fill="#536d78" stroke="#bbc8cb" strokeWidth="3"/><path d="M46 44L73 11" stroke={metal} strokeWidth="9"/><circle cx="73" cy="11" r="9" fill={dark} stroke={metal} strokeWidth="3"/>{screw(45,45)}<rect x="27" y="58" width="40" height="10" fill="#dbad46"/></>;
+        break;
+      }
       drawing = <><rect x="14" y="10" width="72" height="60" rx="7" fill="#d8e2e5" stroke="#70838b" strokeWidth="3" /><circle cx="50" cy="39" r="22" fill={dark} stroke="#9dafb7" strokeWidth="3" /><path d="M 50 39 L 67 25" stroke="#edf3f5" strokeWidth="7" strokeLinecap="round" />{part.id.startsWith('switch-') ? <circle cx="26" cy="22" r="6" fill="#f4d76e" stroke="#986f1f" /> : <><text x="18" y="22" fontSize="12" fontWeight="700" fill="#173747">手</text><text x="73" y="22" fontSize="12" fontWeight="700" fill="#173747">自</text></>}</>;
       break;
     case 'level-controller':

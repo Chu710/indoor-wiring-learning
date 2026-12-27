@@ -25,6 +25,7 @@ import { PartsPanel } from './PartsPanel';
 import { TaskPanel } from './TaskPanel';
 import { Workspace } from './Workspace';
 import { sequence } from '../practical/wiringGuide';
+import { cabinetPosition } from '../practical/cabinetLayout';
 
 const emptyErrors = { danger: 0, structure: 0, function: 0 };
 
@@ -38,9 +39,11 @@ const oldQ2Layout: Record<string, [number, number]> = {
 
 const oldAlarmLayout: Record<string, number[]> = {"supply":[80,80],"nfb":[230,80],"fuse-a":[390,80],"fuse-b":[560,80],"tb5":[790,80],"mc":[80,390],"thry":[230,390],"relay-x1":[390,390],"relay-x2":[560,390],"tb1":[790,390],"earth":[80,680],"motor":[230,680],"pb1":[1025,80],"pb2":[1025,260],"pb3":[1025,540],"lamp-g":[1205,80],"lamp-r":[1205,260],"lamp-y":[1205,390],"buzzer":[1205,540]};
 
-function positionedQuestion(base: PracticalQuestion, positions?: Record<string, { x: number; y: number }>): PracticalQuestion {
-  return { ...base, parts: base.parts.map((part) => {
+export function positionedQuestion(base: PracticalQuestion, positions?: Record<string, { x: number; y: number }>): PracticalQuestion {
+  return { ...base, parts: base.parts.map((original) => {
+    const part = cabinetPosition(base.number, original);
     const saved = positions?.[part.id];
+    if (!saved || (saved.x === original.x && saved.y === original.y)) return part;
     // 只搬移舊版預設座標，保留使用者自行拖曳的器材與既有接線。
     const previous = oldAlarmLayout[part.id];
     if (base.number === 3 && previous && saved?.x === previous[0] && saved.y === previous[1]) return part;
