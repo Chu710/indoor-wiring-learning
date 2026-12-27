@@ -21,12 +21,14 @@ export class AccountSync {
     setActiveAccount(this.uid);
     const local = accountStorage(this.base, this.uid);
     const cloud = await getDocs(collection(this.db, 'users', this.uid, 'items'));
-    if (this.closed) throw new Error('sync cancelled');
+    if (this.closed || cloud.metadata?.fromCache) throw new Error('cloud data unavailable');
     const remote = new Map(cloud.docs.map((snapshot) => [snapshot.id, snapshot.data()]));
     for (const key of syncedKeys) {
       const localValue = local.getItem(key);
       const entry = remote.get(itemId(key));
       const remoteValue = typeof entry?.value === 'string' ? entry.value : null;
+      // No learning history yet. Avoid blocking first sign-in on empty writes.
+      if (remoteValue === null && (localValue === null || (recordKeys.has(key) && localValue === '[]'))) continue;
       const localUpdated = Number(this.base.getItem(metaKey(this.uid, key)) ?? 0);
       const remoteUpdated = Number(entry?.updatedAt ?? 0);
       let chosen: string | null;
@@ -59,6 +61,7 @@ export class AccountSync {
     this.status('saving');
     this.writing = this.writing.catch(() => {}).then(async () => {
       for (const key of keys) {
+        if (this.closed) return;
         const value = accountStorage(this.base, this.uid).getItem(key);
         try {
           if (value === null) await deleteDoc(this.ref(key));

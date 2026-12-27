@@ -4,6 +4,9 @@ import { b11Question4 } from '../practical/q4/question';
 import type { PracticalQuestion, WiringQuestion, Wire, WireColor } from '../practical/types';
 import { validatePracticalWiring } from '../practical/validate';
 import { Workspace } from './Workspace';
+import { GuideContext } from './GuideContext';
+import { sequence } from '../practical/wiringGuide';
+export { sequence } from '../practical/wiringGuide';
 
 const scopes = ['控制箱', '電燈分路', '全部配線'] as const;
 type Scope = typeof scopes[number];
@@ -44,13 +47,6 @@ function belongs(wire: Wire, question: WiringQuestion) {
   return [wire.from, wire.to].every(id => question.parts.some(part => part.terminals.some(pin => pin.id === id)));
 }
 
-export function sequence(q: WiringQuestion): Wire[] {
-  return q.referenceNets.flatMap(net => net.slice(1).map((to,i): Wire => ({
-    from: net[i], to, id: 'demo-' + to, createdAt: 0,
-    color: net.includes('earth.PE') ? 'green' : net.includes('light.N') ? 'white' : 'red',
-  })));
-}
-
 export function restoreLighting(raw: string | null, lighting: WiringQuestion): Wire[] {
   try {
     const value: unknown = JSON.parse(raw ?? '[]');
@@ -73,9 +69,10 @@ interface Props {
   wires: Wire[];
   onAddWire: (from: string, to: string, color: WireColor) => void;
   onRemoveWire: (id: string) => void;
+  onGuide?: () => void;
 }
 
-export function WiringModes({question, children, wires, onAddWire, onRemoveWire}: Props) {
+export function WiringModes({question, children, wires, onAddWire, onRemoveWire, onGuide}: Props) {
   const { embedded, lighting, control } = splitWiring(question);
   const draftKey = question.number === 3 ? 'alarm-lighting-practice-v1' : `lighting-practice-v1:${question.id}`;
   const [storage] = useState(() => getBrowserStorage(() => window.localStorage));
@@ -83,6 +80,7 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
   const [speed, setSpeed] = useState(1250);
   const [scope, setScope] = useState<Scope>(embedded ? '全部配線' : '控制箱');
   const [demo, setDemo] = useState(false);
+  const [guided, setGuided] = useState(false);
   const [step, setStep] = useState(1);
   const [paused, setPaused] = useState(false);
   const [color, setColor] = useState<WireColor>('red');
@@ -114,6 +112,11 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
   }, [demo, paused, step, total, scope, speed]);
   const update = (next: Wire[]) => { setPractice(next); setResult(''); };
   const [practiceScope, setPracticeScope] = useState(scope);
+  const beginGuide = () => {
+    const area = demo && !embedded && scope === '全部配線' ? (showingLight ? '電燈分路' : '控制箱') : scope;
+    setScope(area); setPracticeScope(area); setDemo(false); setGuided(true); setResult('');
+    if (embedded || area !== '電燈分路') onGuide?.();
+  };
   const target = !embedded || scope === '電燈分路' ? lighting : control;
   const scopedWires = embedded ? wires.filter(wire => belongs(wire, target)) : practice;
   const check = () => {
@@ -121,20 +124,26 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
     setResult(issues.length ? issues[0].message + '　' + issues[0].terminals.join('、') : '本區接線正確');
   };
   const remove = (id: string) => embedded ? (onRemoveWire(id), setResult('')) : update(practice.filter(wire => wire.id !== id));
-  return <>
+  return <GuideContext.Provider value={guided && !demo}>
     <div className="mode-bar">
       {['練習','示範'].map((label,i) => <select key={label} aria-label={label} className={demo === Boolean(i) ? 'current' : ''} value="" onChange={e => {
         const selected = e.target.value as Scope;
-        if (!i) setPracticeScope(selected);
+        if (!i) { setPracticeScope(selected); setGuided(false); }
         setScope(selected); setDemo(Boolean(i)); setPaused(false); setStep(1); setResult('');
       }}><option disabled value="">{label}</option>{scopes.map(s => <option key={s}>{s}</option>)}</select>)}
       <strong>{scope} · {demo ? '示範' : '練習'}</strong>
+      {!demo && (guided
+        ? <button onClick={() => setGuided(false)}>結束引導</button>
+        : <><span className="mode-tip">第一次練習？可先看示範，或跟著提示接線。</span>
+          <button onClick={() => { setDemo(true); setPaused(true); setStep(1); setResult(''); }}>看第一條示範</button>
+          <button className="primary" onClick={beginGuide}>跟著接線</button></>)}
       {demo && <>
         <span>{showingLight ? '電燈分路' : fullBoard ? '全部配線' : '控制箱'}　{step} / {total}</span>
         <button disabled={step === 1} onClick={() => {setPaused(true); setStep(step-1);}}>上一步</button>
         <button onClick={() => {if(step === total) setStep(1); setPaused(step === total ? false : !paused);}}>{step === total ? '重播' : paused ? '繼續' : '暫停'}</button>
         <button disabled={step === total} onClick={() => {setPaused(true); setStep(step+1);}}>下一步</button>
         <button onClick={() => {setScope(practiceScope); setDemo(false);}}>回到練習</button>
+        <button className="primary" onClick={beginGuide}>換我跟著接</button>
       </>}
     </div>
     {!embedded && scope !== '控制箱' && <p>電燈分路是延伸練習，採用第四題的雙三路開關迴路並獨立檢查。</p>}
@@ -148,7 +157,7 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
       <label>選擇步驟 <input aria-label="示範步驟" type="range" min="1" max={total} value={step} onChange={e => {setPaused(true); setStep(Number(e.target.value));}} /></label>
     </div>}
     {demo ? <div className="practical-workbench">
-      <Workspace key={showingLight ? 'light' : 'control'} demo question={showingLight ? lighting : question}
+      <Workspace key={showingLight ? 'light' : 'control'} demo question={currentQuestion}
         wires={showingLight ? lights.slice(0,step-controls.length) : controls.slice(0,step)}
         color="red" onAddWire={() => {}} onRemoveWire={() => {}} onMovePart={() => {}} />
     </div> : <>
@@ -157,10 +166,10 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
         <div className="mode-bar"><strong>{scope === '控制箱' ? '控制箱與插座' : '電燈分路'}</strong>
           <button disabled={!scopedWires.length} onClick={() => remove(scopedWires[scopedWires.length-1].id)}>復原上一條</button>
           {!embedded && <button disabled={!practice.length} onClick={() => update([])}>清除分路接線</button>}
-          <span role="status">{result}</span>
+          {!guided && <span role="status">{result}</span>}
         </div>
         {!embedded && <p className="draft-notice" role="status">{saveFailed ? '瀏覽器目前無法儲存分路接線。' : '分路草稿儲存在此瀏覽器。'}</p>}
-        <div className="practical-workbench"><Workspace key={target.id} question={target} wires={scopedWires} color={color}
+        <div className="practical-workbench"><Workspace key={target.id} question={target} wires={scopedWires} color={color} checkFeedback={result}
           onColor={setColor} onCheck={check} onMovePart={() => {}}
           onRemoveWire={remove}
           onAddWire={(from, to, c) => {
@@ -169,5 +178,5 @@ export function WiringModes({question, children, wires, onAddWire, onRemoveWire}
           }} /></div>
       </div>}
     </>}
-  </>;
+  </GuideContext.Provider>;
 }

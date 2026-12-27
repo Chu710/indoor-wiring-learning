@@ -22,40 +22,64 @@ export interface AccountView {
 export function AccountShell() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(firebaseConfigured);
+  const [guestOnly, setGuestOnly] = useState(false);
   const [status, setStatus] = useState<AccountView['status']>('ready');
   const [message, setMessage] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const sync = useRef<AccountSync | null>(null);
+  const useGuest = () => {
+    sync.current?.close();
+    sync.current = null;
+    setActiveAccount(null);
+    setGuestOnly(true);
+    setUser(null);
+    setStatus('ready');
+    setLoading(false);
+  };
 
   useEffect(() => {
     const db = database;
-    if (!auth || !db) return;
+    if (!auth || !db || guestOnly) return;
     let active = true;
+    let timer = window.setTimeout(useGuest, 8000);
     const unsubscribe = watchAccount(async (next) => {
+      if (!active) return;
+      window.clearTimeout(timer);
       sync.current?.close();
       sync.current = null;
       if (!next) {
         setActiveAccount(null);
-        if (active) { setUser(null); setLoading(false); setVersion((value) => value + 1); }
+        setUser(null); setLoading(false); setMessage(null); setVersion((value) => value + 1);
         return;
       }
-      if (active) setLoading(true);
-      const controller = new AccountSync(db, next.uid, window.localStorage, (value) => { if (active) setStatus(value); });
+      setLoading(true);
+      timer = window.setTimeout(useGuest, 8000);
+      const controller = new AccountSync(db, next.uid, window.localStorage, (value) => {
+        if (active && sync.current === controller) setStatus(value);
+      });
       sync.current = controller;
       try {
         await controller.start();
-        if (active && sync.current === controller) { setUser(next); setMessage(null); setVersion((value) => value + 1); setLoading(false); }
+        if (active && sync.current === controller) {
+          window.clearTimeout(timer);
+          setUser(next); setMessage(null); setVersion((value) => value + 1); setLoading(false);
+        }
       } catch (error) {
         controller.close();
-        if (sync.current === controller) {
-          setActiveAccount(null);
-          if (active) { setUser(null); setMessage(accountErrorMessage(error)); setLoading(false); }
-          void logout().catch(() => {});
+        if (active && sync.current === controller) {
+          window.clearTimeout(timer);
+          setMessage(accountErrorMessage(error));
+          useGuest();
         }
       }
     });
-    return () => { active = false; unsubscribe(); sync.current?.close(); setActiveAccount(null); };
-  }, []);
+    return () => {
+      active = false; window.clearTimeout(timer); unsubscribe();
+      sync.current?.close(); sync.current = null; setActiveAccount(null);
+    };
+  }, [guestOnly]);
+
+  const retryAccount = () => { setLoading(true); setMessage(null); setGuestOnly(false); };
 
   const view: AccountView = {
     user, configured: firebaseConfigured, status, message,
@@ -67,6 +91,20 @@ export function AccountShell() {
     retry: async () => { try { await sync.current?.flush(); setMessage(null); } catch (error) { setMessage(accountErrorMessage(error)); } },
   };
 
-  if (loading) return <main className="account-loading" role="status">正在讀取帳號學習紀錄…</main>;
+  if (loading) return <main className="account-loading"><p role="status">正在讀取帳號學習紀錄…</p>
+    <button onClick={useGuest}>先用訪客練習</button>
+  </main>;
+  if (guestOnly) return <>
+    <aside className="mode-bar guest-notice">
+      <div role="status"><strong>訪客練習</strong>　帳號紀錄尚未載入。練習暫存在此瀏覽器，與帳號分開保存。
+        {message && <div>{message}</div>}
+      </div>
+      <button onClick={retryAccount}>重試讀取帳號</button>
+      <button onClick={async () => {
+        try { await logout(); retryAccount(); } catch (error) { setMessage(accountErrorMessage(error)); }
+      }}>登出 Google 帳號</button>
+    </aside>
+    <App key="local-guest" />
+  </>;
   return <App key={`${user?.uid ?? 'guest'}:${version}`} account={view} />;
 }

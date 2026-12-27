@@ -5,7 +5,7 @@ button { font: inherit; cursor: pointer; border: 1px solid #637a9e; border-radiu
 button:hover:not(:disabled) { background: #355176; }
 button:focus-visible { outline: 3px solid #56c8ed; outline-offset: 2px; }
 button:disabled { opacity: .4; cursor: not-allowed; }
-.app-shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(540px,1fr) 280px; grid-template-rows: auto auto minmax(0,1fr) auto; gap: 12px; padding: 12px; }
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 12px; padding: 12px; }
 header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; background: #1b283d; border: 1px solid #344761; border-radius: 14px; }
 header p { margin: 0; color: #9baecb; font-size: 14px; }
 header small { color: #b6c7df; font-size: 14px; }
@@ -178,7 +178,7 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .results-table td { color: #d7e3f3; }
 .results-table tbody tr:last-child td { border-bottom: 0; }
 .storage-warning { color: #ffb0a9; }
-@media(max-width: 1100px) { .app-shell { grid-template-columns: 170px minmax(420px,1fr) 230px; gap: 8px; padding: 8px; } }
+@media(max-width: 1100px) { .app-shell { gap: 8px; padding: 8px; } }
 @media(max-width: 900px) { .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media(max-width: 700px) { .theory-intro { display: block; } .exam-rules-grid { grid-template-columns: repeat(2,1fr); } .theory-card { padding: 16px; } .mode-nav { justify-content: flex-start; flex-wrap: wrap; } header { align-items: flex-start; gap: 12px; flex-direction: column; } .header-meta { text-align: left; } .account-controls { justify-content: flex-start; } .results-page { padding: 16px; } .results-intro { display: block; } .results-export { margin-top: 18px; } .results-grid { grid-template-columns: 1fr; } }
 @media(max-width: 700px) {
@@ -336,6 +336,32 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
 .mode-bar select.current {background:#9cc7ef; color:#10243c;}
 .mode-bar strong {color:#97e6ed; margin-right:auto;}
 .mode-bar option {background:#23334a; color:white;}
+.mode-tip {font-size:14px; color:#bed6ed;}
+.guest-notice {margin:10px 10px 0;}
+.guest-notice div {flex:1 1 320px; line-height:1.6;}
+.wiring-guide {display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:#102d3b; border:1px solid #378897; border-radius:10px; margin:10px 0; padding:12px;}
+.guide-caption {display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; flex-basis:100%; color:#c2d9e8; font-size:14px;}
+.guide-caption strong {color:#76ecdb; font-size:16px;}
+.guide-feedback {color:#ffda86;}
+.guide-pin {display:flex; align-items:center; gap:10px; flex:1 1 290px; text-align:left; background:#193d54; border-color:#54c3db; line-height:1.4; min-height:46px;}
+.guide-pin b {flex:none; color:#08263c; background:#72e9ff; border-radius:50%; width:26px; line-height:26px; text-align:center;}
+.guide-pin[aria-pressed=true] {background:#185746; border-color:#7ff7b7;}
+.guide-pin[aria-pressed=true] b {background:#7ff7b7;}
+.terminal[data-guide] {z-index:8;}
+.terminal[data-guide]::before {content:attr(data-guide); display:grid; place-items:center; inset:0; border-radius:50%; color:#08263c; background:#72e9ff; font:bold 19px/1 sans-serif; border:2px solid #08263c; outline:3px solid white; box-shadow:0 0 0 8px #009dd888;}
+.terminal.active[data-guide]::before {content:'✓'; background:#7ff7b7;}
+.terminal[data-guide="!"]::before {background:#ffad79;}
+.terminal[data-guide]::after {display:none;}
+.guide-preview {filter:drop-shadow(0 0 2px #033a55);}
+.workspace-panel:has(.wiring-guide) .workspace-scroll {height:clamp(360px,64vh,960px);}
+.wire-view-controls[hidden] {display:none;}
+.workspace-quick-tools [role=status] {margin-right:auto; color:#8de9db;}
+.workspace-panel:has(.wiring-guide) .workspace-quick-tools {justify-content:flex-end; padding:0; background:none; border:none;}
+@media(max-width:700px) {
+  .wiring-guide {gap:7px; padding:9px;}
+  .guide-pin {font-size:14px; padding:6px 8px;}
+  .mode-tip {flex-basis:100%;}
+}
 .light-study {margin-top:14px;}
 .lighting-stage .wire-layer,.lighting-stage .wireway-layer {height:410px;}
 .lighting-stage .cabinet-zone {height:390px; width:1356px;}
