@@ -1,6 +1,8 @@
 import { AlarmScene } from './AlarmScene';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { GuideContext } from './GuideContext';
+import type { WireControls } from './useWireHistory';
+import type { Diagnostic } from '../practical/types';
 import { wiringGuide } from '../practical/wiringGuide';
 import type { B11Question, Wire, WireColor } from '../b11/types';
 import { partVisualHeight } from '../b11/partGeometry';
@@ -12,6 +14,9 @@ import { CabinetScene, LoadConduits } from './CabinetScene';
 interface Props {
   demo?: boolean;
   checkFeedback?: string;
+  issues?: Diagnostic[];
+  history?: WireControls;
+  showTestLink?: boolean;
   question: B11Question;
   wires: Wire[];
   color: WireColor;
@@ -33,7 +38,7 @@ function pinMeaning(label: string): string | null {
   return null;
 }
 
-export function Workspace({ demo = false, checkFeedback, question, wires, color, answerVisible = false, onColor, onCheck, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
+export function Workspace({ demo = false, checkFeedback, issues, history, showTestLink, question, wires, color, answerVisible = false, onColor, onCheck, onAddWire, onRemoveWire, onMovePart, onApplyLayout }: Props) {
   const layout = cabinetGeometry(question);
   const isMotorCabinet = layout.number === 2;
   const { height:stageHeight, vertical:verticalDucts, horizontal:horizontalDucts, compact:light } = layout;
@@ -123,16 +128,47 @@ export function Workspace({ demo = false, checkFeedback, question, wires, color,
     return () => canvas.removeEventListener('wheel', wheelZoom);
   }, [stageHeight]);
   useEffect(() => {
-    if (!expanded) return;
-    const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
+    if (!expanded && !start) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (start) setStart(null);
+      else setExpanded(false);
+    };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
-  }, [expanded]);
+  }, [expanded, start]);
   const [selectedWire, setSelectedWire] = useState<string | null>(null);
   const [showAllWires, setShowAllWires] = useState(true);
   const [referenceNetIndex, setReferenceNetIndex] = useState(0);
   useEffect(() => { if (wires.length) setSelectedWire(wires[wires.length - 1].id); else setSelectedWire(null); }, [wires.length]);
   const locations = new Map(question.parts.flatMap((part) => part.terminals.map((pin) => [pin.id, { x: part.x + pin.x, y: part.y + pin.y }] as const)));
+  const [issueIndex, setIssueIndex] = useState(0);
+  useEffect(() => setIssueIndex(0), [issues]);
+  const issue = issues?.[issueIndex];
+  const locate = (pins: string[]) => {
+    const canvas = scrollRef.current;
+    const points = pins.flatMap(id => locations.get(id) ?? []);
+    if (!canvas || !points.length || !canvas.clientWidth || !canvas.clientHeight) return;
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const height = Math.min(canvas.clientHeight, window.innerHeight);
+    const scale = Math.max(0.1, Math.min(1.75, (canvas.clientWidth - 24) / (right - left + 120),
+      (height - 24) / (bottom - top + 120)));
+    manualZoom.current = true;
+    setZoom(scale);
+    setPan(clampPan((1380 - left - right) * scale / 2, (stageHeight - top - bottom) * scale / 2, scale));
+    if (!expanded) canvas.scrollIntoView?.({ block: 'center' });
+  };
+  const goToTest = () => {
+    const panel = scrollRef.current?.closest('.practical-workbench')?.querySelector('.task-panel');
+    setExpanded(false);
+    requestAnimationFrame(() => {
+      const actions = panel?.querySelector('.motor-actions, .liquid-actions');
+      actions?.scrollIntoView?.({ block: 'center' });
+      actions?.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true });
+    });
+  };
   const partLocations = new Map(question.parts.flatMap((part) => part.terminals.map((pin) => [pin.id, { x: part.x, y: part.y }] as const)));
   const pathBetween = (from: string, to: string, lane: number) => {
     const a = locations.get(from); const b = locations.get(to);
@@ -181,8 +217,42 @@ export function Workspace({ demo = false, checkFeedback, question, wires, color,
   const guidePins = next ? [next.from, next.to] : conflict ? [conflict.from, conflict.to] : [];
   return <section className={`workspace-panel ${expanded ? 'workspace-expanded' : ''}`} aria-label="接線工作區">
     <div className="workspace-toolbar"><div className="workspace-heading"><h2>術科配線工作台</h2><span>{wires.length} 條線</span></div><div className="workspace-zoom" aria-label="接線畫面縮放"><button type="button" onClick={() => changeZoom(-0.15)} disabled={zoom <= 0.1}>縮小</button><span aria-label="目前縮放比例">{Math.round(zoom * 100)}%</span><button type="button" onClick={() => changeZoom(0.15)} disabled={zoom >= 2.5}>放大</button><button type="button" onClick={fitToView}>全圖</button><button type="button" hidden={demo} aria-pressed={expanded} onClick={() => { manualZoom.current = false; setExpanded((value) => !value); }}>{expanded ? '縮回畫面' : '放大接線區'}</button></div></div>
-    {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">{guided && <span role="status">{checkFeedback}</span>}{onColor && !guided && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}{onCheck && <button type="button" className="primary workspace-check" onClick={onCheck}>檢查接線</button>}</div>}
-    {!demo && !light && !guided && <div className="layout-reference"><p className="workspace-help">滑鼠停在配電箱圖上時，滾輪可放大縮小；停在周圍空白處時，可正常捲動頁面。拖曳空白處可移動畫布。點第一個器材端子，再點第二個端子即可接線；也可從端子中心拖到另一個端子。下方可單獨追蹤每條線。 配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。</p>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>}
+    <div className="workspace-tools">
+    {(onColor || onCheck) && <div className="workspace-quick-tools" aria-label="常用接線工具">
+      {onColor && !guided && <div className="workspace-color-tools"><span>線色</span>{(['red', 'white', 'black', 'green'] as const).map((item) => <button key={item} type="button" className={color === item ? 'selected' : ''} aria-label={`工作台${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} aria-pressed={color === item} title={`${({ red: '紅', white: '白', black: '黑', green: '綠' } as const)[item]}色線`} onClick={() => onColor(item)}><i style={{ background: item }} /></button>)}</div>}
+      {history && <div className="wire-history">
+        <button type="button" disabled={!history.undo} onClick={() => { setStart(null); history.undo?.(); }}>{history.undoLabel}</button>
+        <button type="button" disabled={!history.redo} onClick={() => { setStart(null); history.redo?.(); }}>重做</button>
+      </div>}
+      {start && <button type="button" onClick={() => setStart(null)}>取消起點</button>}
+      {onCheck && <button type="button" className="primary workspace-check" onClick={() => { setStart(null); onCheck(); }}>檢查接線</button>}
+    </div>}
+    {issue && issues ? <div className={`wire-feedback ${issue.kind}`}>
+      <div role="status">
+        <strong>第 {issueIndex + 1} / {issues.length} 項 · {issue.message}</strong>
+        <span>{issue.terminals.map(id => {
+          const part = question.parts.find(p => p.terminals.some(t => t.id === id));
+          const pin = part?.terminals.find(t => t.id === id);
+          return part && pin ? part.name + ' ' + (pinMeaning(pin.label) ?? pin.label) : id;
+        }).join('、')}</span>
+      </div>
+      <div className="wire-history">
+        {issues.length > 1 && <>
+          <button disabled={issueIndex === 0} onClick={() => { setIssueIndex(issueIndex - 1); if (expanded) locate(issues[issueIndex - 1].terminals); }}>上一項</button>
+          <button disabled={issueIndex === issues.length - 1} onClick={() => { setIssueIndex(issueIndex + 1); if (expanded) locate(issues[issueIndex + 1].terminals); }}>下一項</button>
+        </>}
+        <button onClick={() => locate(issue.terminals)}>定位端子</button>
+      </div>
+    </div> : checkFeedback && <div className="wire-feedback pass">
+      <strong role="status">{checkFeedback}</strong>
+      {showTestLink && <button onClick={goToTest}>前往模擬測試</button>}
+    </div>}
+    {!demo && !light && !guided && <div className="layout-reference"><details className="workspace-help">
+      <summary>接線與縮放說明</summary>
+      <p>依序點兩個端子，或從一個端子拖到另一個端子。點「取消起點」可重新選擇。</p>
+      <p>在配電箱上滾動滑鼠滾輪，或按「放大」「縮小」。拖曳空白處可移動畫面，按「全圖」回到原位。</p>
+      <p>配電箱與管路為教學示意，實物仍須依官方圖與現場器材核對。</p>
+    </details>{onApplyLayout && <button type="button" onClick={onApplyLayout}>重排箱內器材</button>}</div>}
     {guide ? <div className="wiring-guide" aria-label="跟著接線">
       {conflict ? <>
         <strong role="status">先修正這條線的端子或線色</strong>
@@ -196,11 +266,13 @@ export function Workspace({ demo = false, checkFeedback, question, wires, color,
         </div>
         {guidePins.map((id, i) => <button key={id} className="guide-pin" aria-pressed={start === id}
           onClick={() => chooseTerminal(id)}><b>{start === id ? '✓' : i+1}</b>{terminalName(id)}</button>)}
+        <button onClick={() => locate(guidePins)}>定位引導端子</button>
         <button aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? '隱藏走線' : '預覽走線'}</button>
       </> : <strong role="status">{checkFeedback ? '本區已接通。' : '本區已接通，請按「檢查接線」確認結果。'}</strong>}
     </div> : <div className="connection-status" role="status">{demo ? "示範中，亮起的是這條線的兩端。按「換我跟著接」可從尚未接通的地方開始。" : start ? `已選起點：${terminalName(start)}。請點第二個器材端子完成接線。` : '選第一個器材端子開始接線。'}</div>}
-    <div hidden={guided} className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong><button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
+    <div hidden={guided} className="wire-view-controls"><strong>{focusedWire ? `${terminalName(focusedWire.from)} → ${terminalName(focusedWire.to)}` : '尚未接線'}</strong>{focusedWire && !demo && <button type="button" onClick={() => locate([focusedWire.from, focusedWire.to])}>定位這條線</button>}<button type="button" onClick={() => setShowAllWires((value) => !value)}>{showAllWires ? '只看選取的線' : '顯示全部電線'}</button></div>
     {answerVisible && <div className="reference-view-controls"><button type="button" disabled={referenceNetIndex === 0} onClick={() => setReferenceNetIndex((index) => index - 1)}>上一組參考節點</button><strong>參考第 {referenceNetIndex + 1} / {question.referenceNets.length} 組：{question.referenceNets[referenceNetIndex].map(terminalName).join('、')}</strong><button type="button" disabled={referenceNetIndex === question.referenceNets.length - 1} onClick={() => setReferenceNetIndex((index) => index + 1)}>下一組參考節點</button></div>}
+    </div>
     <div className="workspace-scroll" ref={scrollRef} aria-label="接線畫布" onPointerDown={(event) => {
       if (event.target instanceof Element && event.target.closest('.circuit-part, button, .wire-list')) return;
       panOrigin.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
@@ -261,7 +333,7 @@ export function Workspace({ demo = false, checkFeedback, question, wires, color,
           const box = event.currentTarget.closest('.workspace-stage')?.getBoundingClientRect();
           if (box && event.clientX && event.clientY) movePartWithinStage(part.id, (event.clientX - box.left) / zoom, (event.clientY - box.top) / zoom);
         }}>{part.name}</div>
-        {part.terminals.map((pin) => <button disabled={demo} key={pin.id} type="button" data-guide={guidePins.includes(pin.id) ? (conflict ? '!' : guidePins.indexOf(pin.id)+1) : undefined} className={`terminal ${start === pin.id ? 'active' : ''} ${!guided && focusedWire && [focusedWire.from, focusedWire.to].includes(pin.id) ? 'focused-terminal' : ''}`} style={{ left: pin.x - 13, top: pin.y - 13 }} aria-label={pin.id} title={pin.id}
+        {part.terminals.map((pin) => <button disabled={demo} key={pin.id} type="button" data-issue={issue?.terminals.includes(pin.id) || undefined} data-guide={guidePins.includes(pin.id) ? (conflict ? '!' : guidePins.indexOf(pin.id)+1) : undefined} className={`terminal ${start === pin.id ? 'active' : ''} ${!guided && focusedWire && [focusedWire.from, focusedWire.to].includes(pin.id) ? 'focused-terminal' : ''}`} style={{ left: pin.x - 13, top: pin.y - 13 }} aria-label={pin.id} title={pin.id}
           onClick={() => { if (suppressClick.current === pin.id) { suppressClick.current = null; return; } chooseTerminal(pin.id); }}
           onPointerDown={() => { pointerOrigin.current = pin.id; }}
           onPointerUp={() => {

@@ -29,6 +29,11 @@ h3 { margin: 20px 0 8px; font-size: 16px; }
 .practical-question-nav { grid-column: 1 / -1; display: flex; gap: 8px; padding: 10px; background: #1b283d; border: 1px solid #344761; border-radius: 12px; }
 .practical-question-nav button { flex: 1; font-weight: 700; }
 .practical-question-nav button[aria-pressed="true"] { background: #146d91; border-color: #3ac5f1; }
+.practical-question-nav button { display: grid; align-content: center; gap: 3px; }
+.practical-question-nav small { font-size: 12px; font-weight: 500; color: #b5c6dc; }
+.practical-question-nav small.started { color: #8edfff; }
+.practical-question-nav small.finished { color: #72e9be; }
+.practical-question-nav button[aria-pressed="true"] small { color: #ecfbff; }
 .practical-summary { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: #1b283d; border: 1px solid #344761; border-radius: 10px; }
 .practical-summary strong { flex: 1; }
 .practical-summary span { color: #76dfb7; }
@@ -358,4 +363,56 @@ aside, section { background: #1b283d; border: 1px solid #344761; border-radius: 
  .mode-bar select {max-width:100%;}
  .demo-guide {padding:14px;}
  .demo-guide p {font-size:15px;}
+}
+
+.wire-history { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.workspace-quick-tools .wire-history { margin-left:auto; }
+.wire-history button, .wire-feedback button { font-size:14px; padding:7px 12px; min-height:36px; }
+.wire-feedback {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+  padding:10px 12px; margin:8px 0; border:1px solid #8a734b; border-left:4px solid currentColor;
+  border-radius:8px; background:#332c24; color:#ffda8c; line-height:1.5;
+}
+.wire-feedback.danger { background:#412830; color:#ffb7af; border-color:#cb7973; }
+.wire-feedback.pass { background:#153a3d; color:#90efd6; border-color:#4cafa1; }
+.wire-feedback [role=status] { flex:1 1 280px; min-width:0; overflow-wrap:anywhere; }
+.wire-feedback span { display:block; font-size:14px; color:#f0f3f7; max-height:4.5em; overflow:auto; }
+.terminal[data-issue]:not([data-guide]) { z-index:7; }
+.terminal[data-issue]:not([data-guide])::before {
+  outline:4px solid #ff783e; box-shadow:0 0 0 7px #fff9da, 0 0 0 10px #74220e99;
+}
+.terminal.active[data-issue]:not([data-guide])::before { outline-color:#04cecc; }
+.workspace-tools { display:contents; }
+.layout-reference .workspace-help { flex:1; min-width:130px; }
+.workspace-help summary { cursor:pointer; color:#95dff9; padding:7px 0; }
+.workspace-expanded .layout-reference, .workspace-expanded .wire-list { display:none; }
+.practical-workbench > .workspace-panel.workspace-expanded { justify-self:stretch; overflow-y:auto; overscroll-behavior:contain; }
+.practical-workbench .workspace-expanded .workspace-scroll { min-height:220px; }
+@media (min-width:900px) and (min-height:520px) {
+  .practical-workbench > .workspace-panel.workspace-expanded {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,27vw,390px);
+    grid-template-rows:auto minmax(0,1fr) auto auto; gap:10px 14px;
+  }
+  .workspace-expanded .workspace-toolbar { grid-column:1/-1; }
+  .workspace-expanded .workspace-scroll { grid-column:1; grid-row:2/-1; }
+  .workspace-expanded .workspace-tools { display:block; grid-column:2; grid-row:2; overflow:auto; }
+  .workspace-expanded .workspace-quick-tools { margin:0; }
+  .workspace-expanded .workspace-color-tools { flex-basis:100%; justify-content:space-between; }
+  .workspace-expanded .wire-history { margin-left:0; }
+  .workspace-expanded .wire-feedback .wire-history { width:100%; justify-content:space-between; }
+  .workspace-expanded .wire-view-controls, .workspace-expanded .reference-view-controls { flex-wrap:wrap; }
+  .workspace-expanded .wire-view-controls strong, .workspace-expanded .reference-view-controls strong { flex-basis:100%; }
+  .workspace-expanded .connection-status { margin:14px 0; }
+  .workspace-expanded .delete-wire { grid-column:2; grid-row:3; }
+  .workspace-expanded .wire-list:not([hidden]):not(:empty) { display:grid; grid-column:2; grid-row:4; margin:0; max-height:19vh; }
+}
+@media (max-width:600px) {
+  .workspace-quick-tools { padding:7px; gap:6px; }
+  .workspace-quick-tools .wire-history { margin-left:0; }
+  .workspace-quick-tools .workspace-color-tools { flex-basis:100%; justify-content:space-between; }
+  .workspace-quick-tools .workspace-check { margin-left:auto; }
+  .wire-feedback { font-size:14px; gap:6px; padding:8px; }
+  .wire-history button, .workspace-quick-tools > button { font-size:13px; padding:6px 9px; min-height:38px; }
+  .wire-feedback .wire-history { flex:1; }
+  .wire-feedback .wire-history button { flex:1; white-space:nowrap; }
 }

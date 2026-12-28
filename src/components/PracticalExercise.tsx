@@ -1,3 +1,5 @@
+import { PracticalQuestionNav } from './PracticalQuestionNav';
+import { useWireHistory } from './useWireHistory';
 import { WiringModes } from './WiringModes';
 import { useEffect, useMemo, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
@@ -53,19 +55,27 @@ export function positionedQuestion(base: PracticalQuestion, positions?: Record<s
   }) };
 }
 
-export function PracticalExercise({ questionId }: { questionId: PracticalQuestionId }) {
+export function PracticalExercise({ questionId, onQuestionChange }: { questionId: PracticalQuestionId; onQuestionChange?: (id: PracticalQuestionId) => void }) {
   const baseQuestion = getPracticalQuestion(questionId);
   if (!baseQuestion) throw new Error(`Unknown practical question: ${questionId}`);
   const [storage] = useState(() => getBrowserStorage(() => window.localStorage));
   const [initial] = useState(() => {
-    const hasCurrentDraft = storage?.getItem(draftKey(questionId)) !== null;
-    const draft = storage ? loadQuestionDraft(storage, questionId) : null;
-    return { draft, corrupt: Boolean(hasCurrentDraft && !draft) };
+    try {
+      const hasCurrentDraft = storage?.getItem(draftKey(questionId)) !== null;
+      const draft = storage ? loadQuestionDraft(storage, questionId) : null;
+      return { draft, corrupt: Boolean(hasCurrentDraft && !draft) };
+    } catch {
+      return { draft: null, corrupt: true };
+    }
   });
   const restored = initial.draft;
   const [question, setQuestion] = useState(() => positionedQuestion(baseQuestion, restored?.positions));
   const visibleQuestion = useMemo(() => separateDevices(question, positionedQuestion(baseQuestion)), [question, baseQuestion]);
-  const [wires, setWires] = useState<Wire[]>(restored?.wires ?? []);
+  const { wires, setWires, resetWires, controls } = useWireHistory(() => restored?.wires ?? [], () => {
+    setSegmentComplete(false);
+    setAnswerVisible(false);
+    resetCheck();
+  });
   const [color, setColor] = useState<WireColor>('red');
   const [checked, setChecked] = useState(false);
   const [segmentChecked, setSegmentChecked] = useState(false);
@@ -130,8 +140,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     if (from === to || wires.some((wire) => [wire.from, wire.to].includes(from) && [wire.from, wire.to].includes(to))) return;
     const known = new Set(question.parts.flatMap((part) => part.terminals.map((pin) => pin.id)));
     if (!known.has(from) || !known.has(to)) return;
-    setWires((existing) => [...existing, { id: crypto.randomUUID(), from, to, color: wireColor, createdAt: Date.now() }]);
-    setSegmentComplete(false); resetCheck();
+    setWires([...wires, { id: crypto.randomUUID(), from, to, color: wireColor, createdAt: Date.now() }]);
   };
   const recordIssues = (issues: Diagnostic[], selectedSegmentId: string | null) => {
     const checkedAt = Date.now();
@@ -161,12 +170,12 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const reset = () => {
     if (!window.confirm('確定要重新開始這次練習嗎？')) return;
     if (storage) clearQuestionDraft(storage, questionId);
-    setQuestion(positionedQuestion(baseQuestion)); setWires([]); setColor('red'); setStartedAt(Date.now()); setElapsed(0);
+    setQuestion(positionedQuestion(baseQuestion)); resetWires(); setColor('red'); setStartedAt(Date.now()); setElapsed(0);
     setAnswerVisible(false); setCheckCount(0); setErrorCounts(emptyErrors); setErrorEvents([]); setHintCount(0); setCompleted(false); setSegmentIndex(0); setSegmentComplete(false); resetCheck();
   };
   const loadReference = () => {
     const referenceWires = sequence(question).map(wire => ({ ...wire, id: 'reference-' + wire.to, createdAt: Date.now() }));
-    setWires(referenceWires); setAnswerVisible(true); setSegmentComplete(false); resetCheck();
+    setWires(referenceWires); setAnswerVisible(true);
   };
   const runAction = (action: MotorAction | LiquidLevelAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction) => setSimulation((state) => nextPracticalSimulation(state, action, question, wires));
 
@@ -178,19 +187,18 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     onHint: () => { setHintLevel((level) => Math.min(3, level + 1)); setHintCount((count) => count + 1); },
     onShowAnswer: () => { setAnswerVisible(true); setHintCount((count) => count + 1); },
     onReset: reset,
-    onClear: () => { setWires([]); setSegmentComplete(false); resetCheck(); },
+    onClear: () => setWires([]),
     onLoadReference: loadReference,
   };
 
   const removeWire = (id: string) => {
-    setWires(existing => existing.filter(wire => wire.id !== id));
-    setSegmentComplete(false);
-    resetCheck();
+    setWires(wires.filter(wire => wire.id !== id));
   };
   const board = <>
     <div className="practical-workbench">
     <PartsPanel question={question} />
-    <Workspace checkFeedback={checked ? diagnostics.length ? '尚未完成，請依提示繼續接線。' : '檢查通過，接著到下方進行虛擬通電測試。' : undefined} question={visibleQuestion} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={removeWire} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
+    <Workspace history={controls()} issues={diagnostics} showTestLink={checked && !diagnostics.length}
+      checkFeedback={checked ? diagnostics.length ? '尚未完成，請依提示繼續接線。' : '接線檢查通過，可以開始模擬測試。' : segmentChecked ? '本段檢查通過。' : undefined} question={visibleQuestion} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={removeWire} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
     {simulation.kind === 'liquid-level'
       ? <LiquidLevelTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
       : simulation.kind === 'fault-alarm'
@@ -206,10 +214,12 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
     <div className="practice-footer" role="status">檢查 {checkCount} 次 · 錯誤 {errorCounts.danger + errorCounts.structure + errorCounts.function} 次 · 提示 {hintCount} 次 · 已完成 {historyCount} 次{storageWarning && <strong>　草稿內容損壞或題號不符，已從空白練習開始；本機儲存也可能無法保留。</strong>}</div>
   </>;
   return <>
+    {onQuestionChange && <PracticalQuestionNav value={questionId} onChange={onQuestionChange}
+      activeProgress={{ wires: completed ? 0 : wires.length, records: historyCount }} />}
     <div className="practical-summary" aria-label="術科練習資訊">
       <strong>{question.title}</strong><span>{question.number >= 4 ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
     <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {({ 4: '41', 5: '52', 6: '63' } as const)[question.number as 4 | 5 | 6]}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, ({ 4: 'b11-q4-official-layout.png', 5: 'b11-q5-official-layout.png', 6: 'b11-q6-official-layout.png' } as const)[question.number as 4 | 5 | 6])} alt={`第${({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
-    <WiringModes question={visibleQuestion} wires={wires} onAddWire={addWire} onRemoveWire={removeWire} onGuide={() => setHintCount(count => count + 1)}>{board}</WiringModes>
+    <WiringModes controls={controls} question={visibleQuestion} wires={wires} onAddWire={addWire} onRemoveWire={removeWire} onGuide={() => setHintCount(count => count + 1)}>{board}</WiringModes>
   </>;
 }
