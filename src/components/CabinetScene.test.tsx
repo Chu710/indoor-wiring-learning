@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { partVisualHeight } from '../b11/partGeometry';
-import { cabinetGeometry } from '../practical/cabinetLayout';
+import { cabinetGeometry, separateDevices } from '../practical/cabinetLayout';
 import { practicalQuestions } from '../practical/questions';
 import { sequence } from '../practical/wiringGuide';
 import { positionedQuestion } from './PracticalExercise';
@@ -9,6 +9,15 @@ import { splitWiring } from './WiringModes';
 import { Workspace } from './Workspace';
 
 afterEach(cleanup);
+
+it('keeps a saved relay off TB5 without changing the draft or unrelated placements', () => {
+  const base = practicalQuestions.find(q => q.number === 2)!;
+  const draft = positionedQuestion(base, { thry:{x:540,y:390}, nfb:{x:64,y:124} });
+  const display = separateDevices(draft, positionedQuestion(base));
+  expect(display.parts.find(p => p.id === 'thry')).toMatchObject({x:380,y:380});
+  expect(display.parts.find(p => p.id === 'nfb')).toMatchObject({x:64,y:124});
+  expect(draft.parts.find(p => p.id === 'thry')).toMatchObject({x:540,y:390});
+});
 
 it.each(practicalQuestions)('renders the matching cabinet and wires for every view of question $number', base => {
   const positions = Object.fromEntries(base.parts.map(({id,x,y}) => [id,{x,y}]));

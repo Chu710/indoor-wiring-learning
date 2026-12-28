@@ -1,5 +1,5 @@
 import { WiringModes } from './WiringModes';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
 import { publicAssetPath } from '../config/publicAssetPath';
 import type { MotorAction } from '../b11/simulate';
@@ -25,7 +25,7 @@ import { PartsPanel } from './PartsPanel';
 import { TaskPanel } from './TaskPanel';
 import { Workspace } from './Workspace';
 import { sequence } from '../practical/wiringGuide';
-import { cabinetPosition } from '../practical/cabinetLayout';
+import { cabinetPosition, separateDevices } from '../practical/cabinetLayout';
 
 const emptyErrors = { danger: 0, structure: 0, function: 0 };
 
@@ -64,6 +64,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   });
   const restored = initial.draft;
   const [question, setQuestion] = useState(() => positionedQuestion(baseQuestion, restored?.positions));
+  const visibleQuestion = useMemo(() => separateDevices(question, positionedQuestion(baseQuestion)), [question, baseQuestion]);
   const [wires, setWires] = useState<Wire[]>(restored?.wires ?? []);
   const [color, setColor] = useState<WireColor>('red');
   const [checked, setChecked] = useState(false);
@@ -189,7 +190,7 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
   const board = <>
     <div className="practical-workbench">
     <PartsPanel question={question} />
-    <Workspace checkFeedback={checked ? diagnostics.length ? '尚未完成，請依提示繼續接線。' : '檢查通過，接著到下方進行虛擬通電測試。' : undefined} question={question} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={removeWire} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
+    <Workspace checkFeedback={checked ? diagnostics.length ? '尚未完成，請依提示繼續接線。' : '檢查通過，接著到下方進行虛擬通電測試。' : undefined} question={visibleQuestion} wires={wires} color={color} answerVisible={answerVisible} onColor={setColor} onCheck={check} onAddWire={addWire} onRemoveWire={removeWire} onMovePart={(id, x, y) => setQuestion((existing) => ({ ...existing, parts: existing.parts.map((part) => part.id === id ? { ...part, x, y } : part) }))} onApplyLayout={() => setQuestion(positionedQuestion(baseQuestion))} />
     {simulation.kind === 'liquid-level'
       ? <LiquidLevelTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
       : simulation.kind === 'fault-alarm'
@@ -209,6 +210,6 @@ export function PracticalExercise({ questionId }: { questionId: PracticalQuestio
       <strong>{question.title}</strong><span>{question.number >= 4 ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
     <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {({ 4: '41', 5: '52', 6: '63' } as const)[question.number as 4 | 5 | 6]}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, ({ 4: 'b11-q4-official-layout.png', 5: 'b11-q5-official-layout.png', 6: 'b11-q6-official-layout.png' } as const)[question.number as 4 | 5 | 6])} alt={`第${({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
-    <WiringModes question={question} wires={wires} onAddWire={addWire} onRemoveWire={removeWire} onGuide={() => setHintCount(count => count + 1)}>{board}</WiringModes>
+    <WiringModes question={visibleQuestion} wires={wires} onAddWire={addWire} onRemoveWire={removeWire} onGuide={() => setHintCount(count => count + 1)}>{board}</WiringModes>
   </>;
 }

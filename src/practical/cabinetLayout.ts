@@ -1,4 +1,5 @@
 import type { Part, PracticalQuestion, WiringQuestion } from './types';
+import { partVisualHeight } from '../b11/partGeometry';
 import { q2HorizontalWireways, q2VerticalWireways } from '../b11/wireway';
 
 // Each row has four positions in the cabinet and four on the door.
@@ -50,6 +51,27 @@ export function cabinetPosition(number: PracticalQuestion['number'], part: Part)
   const row = grid.findIndex(items => items.includes(part.id));
   if (row < 0) return part;
   return { ...part, x:columns[grid[row].indexOf(part.id)], y:rows[row] };
+}
+
+// Resolve collisions on the display copy only. A restored slot may itself be occupied.
+export function separateDevices(question: PracticalQuestion, defaults: PracticalQuestion) {
+  const parts = [...question.parts];
+  const slots = new Map(defaults.parts.map(p => [p.id, p]));
+  let changed: boolean;
+  do {
+    changed = false;
+    for (const [index, part] of parts.entries()) {
+      const slot = slots.get(part.id);
+      if (!slot || (part.x === slot.x && part.y === slot.y)) continue;
+      const blocked = parts.some(other => other !== part && Math.abs(other.x - part.x) < 134
+        && part.y < other.y + partVisualHeight(other) && other.y < part.y + partVisualHeight(part));
+      if (blocked) {
+        parts[index] = { ...part, x:slot.x, y:slot.y };
+        changed = true;
+      }
+    }
+  } while (changed);
+  return { ...question, parts };
 }
 
 export function lightingPositions(parts: Part[]) {
