@@ -58,6 +58,8 @@ export function nextWiredMotorState(state: MotorState, action: MotorAction, ques
     || action === 'reverse' && state.direction === 'stopped' && direction === 'reverse'
     || action === 'stop' && state.direction !== 'stopped' && direction === 'stopped'
     || action === 'trip' && state.direction !== 'stopped' && direction === 'stopped' && released.buzzer
+    || action === 'reset' && state.overloaded && state.tested.includes('trip')
+      && direction === 'stopped' && !released.buzzer && released.lamps.stopped && !released.mcf && !released.mcr
     || action === 'interlock' && state.direction !== 'stopped' && direction === state.direction && !(released.mcf && released.mcr);
   return {
     direction, overloaded, mcf: released.mcf, mcr: released.mcr,

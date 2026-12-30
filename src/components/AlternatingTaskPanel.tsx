@@ -80,12 +80,12 @@ export function AlternatingTaskPanel(props: Props) {
       <button disabled={!ready || !!props.state.running || props.state.buzzer} onClick={() => props.onAction('start')}>PB1 啟動</button>
       <button disabled={!ready || !props.state.running} onClick={() => props.onAction('tick')}>經過一段時間</button>
       <button disabled={!ready || !props.state.running} onClick={() => props.onAction('stop')}>PB2 停止</button>
-      <button disabled={!ready || !props.state.running} onClick={() => props.onAction('trip1')}>M1 過載</button>
-      <button disabled={!ready || !props.state.running} onClick={() => props.onAction('trip2')}>M2 過載</button>
+      <button disabled={!ready || props.state.running !== 'M1'} onClick={() => props.onAction('trip1')}>M1 過載</button>
+      <button disabled={!ready || props.state.running !== 'M2'} onClick={() => props.onAction('trip2')}>M2 過載</button>
       <button disabled={!ready || !props.state.overload1} onClick={() => props.onAction('reset1')}>TH-RY1 復歸</button>
       <button disabled={!ready || !props.state.overload2} onClick={() => props.onAction('reset2')}>TH-RY2 復歸</button>
     </div>
-    <p className="safety-note">任一積熱電驛跳脫時兩部馬達均停止並警報。復歸後須再次按 PB1。</p>
+    <p className="safety-note">請分別在 M1、M2 運轉時測試該馬達過載。任一積熱電驛跳脫時兩部馬達均停止並警報。復歸後須再次按 PB1。</p>
     <h3>分電盤測試</h3>
     <p className="segment-description">兩只三路開關的 PH／PL 為教學用指示燈端子，須接在照明電源與燈具受控線之間；接線檢查會檢查這四個端子。</p>
     <p>分電盤：{props.state.panel.powered ? '通電' : '斷電'}　照明：{props.state.panel.lightOn ? '亮' : '滅'}　兩只開關指示燈：{props.state.panel.pilotOn ? '亮' : '滅'}　專用插座：{props.state.panel.socketOn ? '有電' : '無電'}</p>

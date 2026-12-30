@@ -6,6 +6,21 @@ import { initialElevatorState, nextElevatorState, requiredElevatorChecks, type E
 
 const step = (...actions: ElevatorAction[]) => actions.reduce(nextElevatorState, initialElevatorState);
 
+it('retains the first interruption while descending and never resumes with an active stop', () => {
+  const stopped = step('pb3', 'pb1', 'arrive2', 'pb2', 'ems', 'power-toggle', 'power-toggle', 'pb3');
+  expect(stopped).toMatchObject({ moving: null, pending: 'down', emergency: true, interruption: 'emergency' });
+  const resumed = nextElevatorState(nextElevatorState(stopped, 'clear-ems'), 'pb3');
+  expect(resumed.moving).toBe('down');
+  expect(resumed.tested).toContain('emergency-resume');
+  expect(resumed.tested).not.toContain('power-resume');
+  expect(nextElevatorState(resumed, 'arrive1')).toMatchObject({ moving: null, floor: 1, pending: null });
+});
+
+it('holds the emergency stop pressed during a power failure until explicitly released', () => {
+  const stopped = step('pb3', 'pb1', 'power-toggle', 'ems', 'power-toggle', 'pb3');
+  expect(stopped).toMatchObject({ powered: true, emergency: true, moving: null, interruption: 'power' });
+});
+
 describe('fifth-question elevator', () => {
   it('requires a safe complete wiring model before any operation', () => {
     expect(nextWiredElevatorState(initialElevatorState, 'pb3', b11Question5, referenceWires).armed).toBe(true);

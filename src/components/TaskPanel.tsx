@@ -1,5 +1,5 @@
 import type { Diagnostic, WireColor } from '../b11/types';
-import type { MotorAction, MotorState } from '../b11/simulate';
+import { motorChecks, type MotorAction, type MotorState } from '../b11/simulate';
 import { wiringSegments, type WiringSegment } from '../b11/segments';
 
 interface Props {
@@ -37,6 +37,7 @@ export function TaskPanel(props: Props) {
   const segmentCount = props.segmentCount ?? wiringSegments.length;
   const issue = diagnostics[0];
   const ready = checked && diagnostics.length === 0;
+  const pending = motorChecks.filter(([action]) => !motor.tested.includes(action));
   return <aside className="task-panel" aria-label="任務面板">
     <h2>練習步驟</h2>
     <ol><li>選線色、連接圖面端子</li><li>檢查控制、主電路與接地</li><li>操作虛擬通電測試</li></ol>
@@ -59,7 +60,8 @@ export function TaskPanel(props: Props) {
     <p>R1：{motor.lamps.forward ? '亮' : '滅'}　R2：{motor.lamps.reverse ? '亮' : '滅'}　G：{motor.lamps.stopped ? '亮' : '滅'}</p>
     <p>BZ：{motor.buzzer ? '鳴響' : '靜音'}</p>
     <div className="motor-actions"><button disabled={!ready} onClick={() => props.onMotorAction('forward')}>正轉</button><button disabled={!ready} onClick={() => props.onMotorAction('stop')}>停止</button><button disabled={!ready} onClick={() => props.onMotorAction('reverse')}>反轉</button><button disabled={!ready || motor.direction === 'stopped'} onClick={() => props.onMotorAction('interlock')}>測試互鎖</button><button disabled={!ready} onClick={() => props.onMotorAction('trip')}>過載跳脫</button><button disabled={!ready} onClick={() => props.onMotorAction('reset')}>復歸</button></div>
-    <p>測試項目：{['forward', 'stop', 'reverse', 'interlock', 'trip'].filter((action) => motor.tested.includes(action as MotorAction)).length}/5</p>
+    <p>測試項目：{motorChecks.length - pending.length}/{motorChecks.length}</p>
+    {ready && pending.length > 0 && <p className="segment-description">尚待驗證　{pending.map(([,label]) => label).join('、')}</p>}
     <button className="restart" onClick={props.onReset}>重新開始練習</button>
   </aside>;
 }

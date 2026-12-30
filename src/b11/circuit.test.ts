@@ -23,10 +23,14 @@ describe('B11 wired circuit', () => {
 
   it('trips, sounds the buzzer and does not restart on reset', () => {
     const running = step(initialMotorState, 'reverse');
+    expect(step(running, 'forward')).toMatchObject({ direction: 'reverse', mcf: false, mcr: true });
+    expect(step(running, 'stop')).toMatchObject({ direction: 'stopped', lamps: { stopped: true } });
+    expect(step(initialMotorState, 'reset').tested).not.toContain('reset');
     const tripped = step(running, 'trip');
     expect(tripped).toMatchObject({ direction: 'stopped', overloaded: true, buzzer: true, lamps: { stopped: true } });
     expect(step(tripped, 'forward').direction).toBe('stopped');
     const reset = step(tripped, 'reset');
+    expect(reset.tested).toContain('reset');
     expect(reset).toMatchObject({ direction: 'stopped', overloaded: false, buzzer: false, lamps: { stopped: true } });
   });
 

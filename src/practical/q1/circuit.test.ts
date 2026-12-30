@@ -25,6 +25,8 @@ describe('wired liquid-level circuit', () => {
   it('never energizes an unsafe graph', () => {
     const shorted = [...reference, { id: 'short', from: 'supply.A', to: 'supply.B', color: 'red' as const, createdAt: 2 }];
     expect(step(initialLiquidLevelState, 'start', shorted)).toMatchObject({ motor: false, contactor: false });
+    const stray = [...reference, { id: 'extra', from: 'pb1.1', to: 'level.S0', color: 'red' as const, createdAt: 2 }];
+    expect(step(initialLiquidLevelState, 'start', stray).motor).toBe(false);
   });
 
   it('keeps overload latched across unrelated actions until reset', () => {

@@ -93,7 +93,12 @@ export const b11Question5: PracticalQuestion = {
     ['switch-b.C', 'tb4.3', 'tb7.3', 'light.L', 'switch-a.PL', 'switch-b.PL'],
   ],
   fixedConnections: [],
-  dangerPairs: [['supply.A', 'supply.B'], ['supply.A', 'supply.N'], ['supply.B', 'supply.N'], ['earth.PE', 'supply.A'], ['earth.PE', 'supply.B'], ['earth.PE', 'supply.N']],
+  dangerPairs: [
+    ['supply.A', 'supply.B'], ['supply.A', 'supply.N'], ['supply.B', 'supply.N'],
+    ['earth.PE', 'supply.A'], ['earth.PE', 'supply.B'], ['earth.PE', 'supply.N'],
+    ['nfb.T1', 'nfb.T2'], ['panel-main.T', 'panel-main.TN'],
+    ['earth.PE', 'nfb.T1'], ['earth.PE', 'nfb.T2'],
+  ],
   segments: [
     { id: 'supply', title: '第一段：電源與保護', description: '電源、NFB、控制保險絲及積熱電驛。', netIndexes: [0, 1, 2, 3, 4, 8, 9] },
     { id: 'arm', title: '第二段：啟動與緊急停止', description: 'PB3、EMS、X 自保持及控制電源。', netIndexes: [5, 6, 7, 10] },

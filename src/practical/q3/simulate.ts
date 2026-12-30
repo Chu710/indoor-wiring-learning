@@ -51,15 +51,23 @@ export function nextFaultAlarmState(state: FaultAlarmState, action: FaultAlarmAc
     case 'trip':
       if (!next.overloaded) {
         const trippedWhileRunning = next.contactor;
+        // A new alarm must be acknowledged and reset in the same cycle.
+        next.tested = next.tested.filter(item => item === 'start' || item === 'stop');
         next = { ...next, overloaded: true, acknowledged: false, contactor: false };
         observable = trippedWhileRunning;
       }
       break;
     case 'silence':
-      if (next.overloaded && !next.acknowledged) { next = { ...next, acknowledged: true }; observable = true; }
+      if (next.overloaded && !next.acknowledged) {
+        next = { ...next, acknowledged: true };
+        observable = state.tested.includes('trip');
+      }
       break;
     case 'reset':
-      if (next.overloaded) { next = { ...next, overloaded: false, acknowledged: false, contactor: false }; observable = true; }
+      if (next.overloaded) {
+        next = { ...next, overloaded: false, acknowledged: false, contactor: false };
+        observable = state.acknowledged && state.tested.includes('silence');
+      }
       break;
     case 'release':
       break;

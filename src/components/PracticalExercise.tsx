@@ -4,14 +4,14 @@ import { WiringModes } from './WiringModes';
 import { useEffect, useMemo, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
 import { publicAssetPath } from '../config/publicAssetPath';
-import type { MotorAction } from '../b11/simulate';
+import { motorChecks, type MotorAction } from '../b11/simulate';
 import { getPracticalQuestion } from '../practical/questions';
 import {
   appendQuestionRecord, clearQuestionDraft, draftKey, loadQuestionDraft,
   loadQuestionRecords, saveQuestionDraft, type PracticeErrorEvent,
 } from '../practical/session';
 import { initialPracticalSimulation, nextPracticalSimulation } from '../practical/simulation';
-import type { LiquidLevelAction } from '../practical/q1/simulate';
+import { liquidChecks, type LiquidLevelAction } from '../practical/q1/simulate';
 import type { FaultAlarmAction } from '../practical/q3/simulate';
 import type { AlternatingAction } from '../practical/q4/simulate';
 import { requiredElevatorChecks, type ElevatorAction } from '../practical/q5/simulate';
@@ -113,7 +113,7 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
   useEffect(() => {
     if (completed || !checked || diagnostics.length) return;
     const required = simulation.kind === 'liquid-level'
-      ? ['start', 'stop', 'automatic', 'tank-low', 'tank-high', 'source-dry', 'silence', 'trip', 'reset']
+      ? liquidChecks.map(([action]) => action)
       : simulation.kind === 'fault-alarm'
         ? ['start', 'stop', 'trip', 'silence', 'reset']
         : simulation.kind === 'alternating-motors'
@@ -122,7 +122,7 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
           ? requiredElevatorChecks
         : simulation.kind === 'proximity-alternating'
           ? requiredProximityChecks
-        : ['forward', 'stop', 'reverse', 'interlock', 'trip'];
+        : motorChecks.map(([action]) => action);
     if (!required.every((action) => simulation.state.tested.includes(action as never))) return;
     const positions = Object.fromEntries(question.parts.map((part) => [part.id, { x: part.x, y: part.y }]));
     const record = { questionId, startedAt, elapsedSeconds: elapsed, wires, positions, checkCount, errorCounts, errorEvents, hintCount, completedAt: Date.now(), completed: true, simulationResults: simulation.state.tested };
@@ -159,6 +159,9 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
   };
   const check = () => {
     const issues = validatePracticalWiring(question, wires);
+    if (!issues.length && simulation.kind === 'reverse-motor') {
+      setSimulation(nextPracticalSimulation(simulation, 'release', question, wires));
+    }
     setDiagnostics(issues); setChecked(true); setSegmentChecked(false); setHintLevel(0);
     recordIssues(issues, null);
   };

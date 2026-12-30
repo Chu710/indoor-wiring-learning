@@ -66,6 +66,7 @@ export function FaultAlarmTaskPanel(props: Props) {
     </div>
     <p className="safety-note">PB3 只停止蜂鳴器並點亮黃色故障燈，不會清除過載狀態；須完成積熱電驛復歸後才能再次啟動。</p>
     <p>測試項目：{tested}/5</p>
+    {ready && tested < 5 && <p className="segment-description">先啟動並停止，再重新啟動。運轉中按「過載跳脫」，依序按 PB3 消音及積熱電驛復歸。</p>}
     <button className="restart" onClick={props.onReset}>重新開始練習</button>
   </aside>;
 }

@@ -64,11 +64,15 @@ describe('third-question motor fault alarm', () => {
 
   it('does not count blocked or ineffective controls as completed tests', () => {
     const state = step(initialFaultAlarmState, 'trip', 'start', 'stop', 'silence', 'reset');
-    expect(state.tested).toEqual(['silence', 'reset']);
+    expect(state.tested).toEqual([]);
   });
 
   it('does not award the overload test unless the motor was running when it tripped', () => {
     const state = step(initialFaultAlarmState, 'start', 'stop', 'trip', 'silence', 'reset');
-    expect(state.tested).toEqual(['start', 'stop', 'silence', 'reset']);
+    expect(state.tested).toEqual(['start', 'stop']);
+    const runningTrip = step(state, 'start', 'trip');
+    expect(runningTrip.tested).toEqual(['start', 'stop', 'trip']);
+    expect(step(runningTrip, 'reset').tested).not.toContain('reset');
+    expect(step(runningTrip, 'silence', 'reset').tested).toEqual(['start', 'stop', 'trip', 'silence', 'reset']);
   });
 });

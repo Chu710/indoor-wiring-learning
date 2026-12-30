@@ -58,20 +58,20 @@ export function nextElevatorState(state: ElevatorState, action: ElevatorAction):
       if (state.moving === 'down') next = { ...state, floor: 1, moving: null, pending: null, tested: mark(state.tested, 'reach1') };
       break;
     case 'ems':
-      if (state.powered && !state.emergency) next = { ...state, emergency: true, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: 'emergency', tested: state.moving ? mark(state.tested, 'emergency') : state.tested };
+      if (!state.emergency) next = { ...state, emergency: true, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: state.interruption ?? 'emergency', tested: state.moving ? mark(state.tested, 'emergency') : state.tested };
       break;
     case 'clear-ems':
       if (state.emergency) next = { ...state, emergency: false };
       break;
     case 'trip':
-      if (state.powered && !state.overload) next = { ...state, overload: true, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: 'overload', tested: state.moving ? mark(state.tested, 'overload') : state.tested };
+      if (state.powered && !state.overload) next = { ...state, overload: true, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: state.interruption ?? 'overload', tested: state.moving ? mark(state.tested, 'overload') : state.tested };
       break;
     case 'reset-overload':
       if (state.overload) next = { ...state, overload: false };
       break;
     case 'power-toggle':
       next = state.powered
-        ? { ...state, powered: false, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: 'power', tested: state.moving ? mark(state.tested, 'power-loss') : state.tested }
+        ? { ...state, powered: false, armed: false, moving: null, pending: state.moving ?? state.pending, interruption: state.interruption ?? 'power', tested: state.moving ? mark(state.tested, 'power-loss') : state.tested }
         : { ...state, powered: true, armed: false };
       break;
     case 'panel-power':

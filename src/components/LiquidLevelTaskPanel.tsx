@@ -1,5 +1,5 @@
 import type { Diagnostic, WiringSegment, WireColor } from '../practical/types';
-import type { LiquidLevelAction, LiquidLevelState } from '../practical/q1/simulate';
+import { liquidChecks, type LiquidLevelAction, type LiquidLevelState } from '../practical/q1/simulate';
 
 interface Props {
   diagnostics: Diagnostic[];
@@ -36,8 +36,7 @@ const sourceName = { dry: '缺水', allowed: '允許', full: '充足' } as const
 export function LiquidLevelTaskPanel(props: Props) {
   const issue = props.diagnostics[0];
   const ready = props.checked && props.diagnostics.length === 0;
-  const tested = ['start', 'stop', 'automatic', 'tank-low', 'tank-high', 'source-dry', 'silence', 'trip', 'reset']
-    .filter((action) => props.state.tested.includes(action as LiquidLevelAction)).length;
+  const pending = liquidChecks.filter(([action]) => !props.state.tested.includes(action));
 
   return <aside className="task-panel liquid-level-panel" aria-label="第一題液位控制任務面板">
     <h2>練習步驟</h2>
@@ -78,7 +77,8 @@ export function LiquidLevelTaskPanel(props: Props) {
       <button disabled={!ready} onClick={() => props.onAction('reset')}>積熱電驛復歸</button>
     </div>
     <p className="safety-note">PB3 只停止蜂鳴器，不會清除給水源缺水狀態，也不會啟動馬達。</p>
-    <p>測試項目：{tested}/9</p>
+    <p>測試項目：{liquidChecks.length - pending.length}/{liquidChecks.length}</p>
+    {ready && pending.length > 0 && <p className="segment-description">尚待驗證　{pending.map(([,label]) => label).join('、')}</p>}
     <button className="restart" onClick={props.onReset}>重新開始練習</button>
   </aside>;
 }

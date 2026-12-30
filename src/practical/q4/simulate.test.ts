@@ -25,7 +25,9 @@ describe('fourth-question alternating motors', () => {
 
   it('credits only observable operations', () => {
     expect(step('tick', 'stop', 'trip1').tested).toEqual([]);
-    expect(step('start', 'tick', 'tick', 'stop', 'start', 'trip1', 'reset1', 'start', 'trip2', 'reset2').tested).toEqual([
+    expect(step('start', 'trip2').tested).not.toContain('trip2');
+    expect(step('start', 'tick', 'trip1').tested).not.toContain('trip1');
+    expect(step('start', 'tick', 'tick', 'stop', 'start', 'trip1', 'reset1', 'start', 'tick', 'trip2', 'reset2').tested).toEqual([
       'start', 'alternate-to-M2', 'alternate-to-M1', 'stop', 'trip1', 'reset1', 'trip2', 'reset2',
     ]);
   });

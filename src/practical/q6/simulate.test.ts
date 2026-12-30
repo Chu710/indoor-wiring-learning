@@ -10,6 +10,12 @@ const referenceWires: Wire[] = b11Question6.referenceNets.flatMap((net, n) => ne
 const step = (...actions: ProximityAction[]) => actions.reduce(nextProximityState, initialProximityState);
 
 describe('sixth-question proximity alternating operation', () => {
+  it('requires repeated proximity pulses in one COS ON cycle', () => {
+    const restarted = step('cos-toggle', 'pc-pulse', 'pc-pulse', 'cos-toggle', 'cos-toggle', 'pc-pulse');
+    expect(restarted.tested).not.toContain('pc-repeat');
+    const repeated = nextProximityState(nextProximityState(restarted, 'pc-pulse'), 'pc-pulse');
+    expect(repeated.tested).toContain('pc-repeat');
+  });
   it('blocks operation until reference wiring is complete and safe', () => {
     expect(nextWiredProximityState(initialProximityState, 'cos-toggle', b11Question6, referenceWires).cosOn).toBe(true);
     expect(nextWiredProximityState(initialProximityState, 'cos-toggle', b11Question6, referenceWires.slice(1)).cosOn).toBe(false);

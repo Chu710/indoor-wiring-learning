@@ -4,6 +4,23 @@ import { initialLiquidLevelState, nextLiquidLevelState, type LiquidLevelAction, 
 const step = (state: LiquidLevelState, ...actions: LiquidLevelAction[]) => actions.reduce(nextLiquidLevelState, state);
 
 describe('liquid-level control state machine', () => {
+  it('does not score water-level buttons in manual mode or a trip with a stopped motor', () => {
+    const idle = step(initialLiquidLevelState, 'tank-low', 'tank-high', 'trip');
+    expect(idle.tested).not.toContain('tank-low');
+    expect(idle.tested).not.toContain('tank-high');
+    expect(idle.tested).not.toContain('trip');
+    const cleared = step(idle, 'reset', 'source-dry', 'silence');
+    expect(cleared.tested).not.toContain('reset');
+    expect(cleared.tested).not.toContain('silence');
+  });
+
+  it('keeps a running pump and a silenced alarm stable when the same input is repeated', () => {
+    const running = step(initialLiquidLevelState, 'automatic', 'tank-low', 'tank-middle', 'automatic', 'reset');
+    expect(running.motor).toBe(true);
+    const dry = step(running, 'source-dry', 'silence', 'source-dry');
+    expect(dry).toMatchObject({ alarm: false, alarmSilenced: true, motor: false });
+    expect(step(dry, 'source-full', 'source-dry').alarm).toBe(true);
+  });
   it('starts, self-holds, and stops in manual mode', () => {
     const running = step(initialLiquidLevelState, 'manual', 'start', 'release');
     expect(running).toMatchObject({ mode: 'manual', contactor: true, motor: true, lamps: { green: false, red: true, yellow: false } });

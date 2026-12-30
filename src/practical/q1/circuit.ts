@@ -1,16 +1,6 @@
-import { getConnectedNets } from '../graph';
+import { validatePracticalWiring } from '../validate';
 import type { PracticalQuestion, Wire } from '../types';
 import { nextLiquidLevelState, type LiquidLevelAction, type LiquidLevelState } from './simulate';
-
-function inspectGraph(question: PracticalQuestion, wires: Wire[]) {
-  const groups = getConnectedNets(question, wires);
-  const group = new Map<string, number>();
-  groups.forEach((net, index) => net.forEach((terminal) => group.set(terminal, index)));
-  const joined = (a: string, b: string) => group.get(a) !== undefined && group.get(a) === group.get(b);
-  const complete = question.referenceNets.every((net) => net.every((terminal) => joined(net[0], terminal)));
-  const dangerous = question.dangerPairs.some(([a, b]) => joined(a, b));
-  return { complete, dangerous };
-}
 
 function deenergized(state: LiquidLevelState): LiquidLevelState {
   return {
@@ -22,7 +12,6 @@ function deenergized(state: LiquidLevelState): LiquidLevelState {
 }
 
 export function nextWiredLiquidLevelState(state: LiquidLevelState, action: LiquidLevelAction, question: PracticalQuestion, wires: Wire[]): LiquidLevelState {
-  const graph = inspectGraph(question, wires);
-  if (!graph.complete || graph.dangerous) return deenergized(state);
+  if (validatePracticalWiring(question, wires).length) return deenergized(state);
   return nextLiquidLevelState(state, action);
 }

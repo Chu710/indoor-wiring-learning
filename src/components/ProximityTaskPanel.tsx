@@ -54,6 +54,7 @@ export function ProximityTaskPanel(props: Props) {
       <button disabled={!ready || !state.panel.powered} onClick={() => props.onAction('check-socket')}>測試專用插座</button>
     </div>
     <p>測試項目：{requiredProximityChecks.filter((check) => state.tested.includes(check)).length}/{requiredProximityChecks.length}</p>
+    {ready && !state.tested.includes('pc-repeat') && <p className="segment-description">保持 COS 在 ON，連續觸發 PC，確認馬達依序啟動、停止、再啟動。</p>}
     <button className="restart" onClick={props.onReset}>重新開始練習</button>
   </aside>;
 }

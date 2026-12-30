@@ -36,24 +36,30 @@ function withOutputs(state: Omit<LiquidLevelState, 'motor' | 'alarm' | 'lamps'>)
   };
 }
 
-function remember(state: LiquidLevelState, action: LiquidLevelAction, observed: boolean): LiquidLevelState {
-  if (!observed || state.tested.includes(action)) return state;
-  return { ...state, tested: [...state.tested, action] };
-}
+export const liquidChecks = [
+  ['start', '手動按 PB1 啟動'], ['stop', '運轉中按 PB2 停止'],
+  ['trip', '再啟動後模擬過載'], ['reset', '積熱電驛復歸'],
+  ['automatic', '切到自動模式'], ['tank-low', '水槽低水位自動啟動'],
+  ['tank-high', '水槽高水位自動停止'], ['source-dry', '低水位抽水時模擬給水源缺水'],
+  ['silence', '按 PB3 消音'],
+] as const;
 
 export function nextLiquidLevelState(state: LiquidLevelState, action: LiquidLevelAction): LiquidLevelState {
   let next = { ...state, tested: [...state.tested] };
   switch (action) {
     case 'manual':
+      if (state.mode === 'manual') return state;
       next = { ...next, mode: 'manual', contactor: false };
       break;
     case 'automatic':
+      if (state.mode === 'automatic') return state;
       next = { ...next, mode: 'automatic', contactor: next.tank === 'low' && next.source !== 'dry' && !next.overloaded };
       break;
     case 'start':
       if (next.mode === 'manual' && next.source !== 'dry' && !next.overloaded) next = { ...next, contactor: true };
       break;
     case 'stop':
+      if (state.mode !== 'manual') return state;
       next = { ...next, contactor: false };
       break;
     case 'tank-low':
@@ -66,6 +72,7 @@ export function nextLiquidLevelState(state: LiquidLevelState, action: LiquidLeve
       next = { ...next, tank: 'high', contactor: next.mode === 'automatic' ? false : next.contactor };
       break;
     case 'source-dry':
+      if (state.source === 'dry') return state;
       next = { ...next, source: 'dry', contactor: false, alarmSilenced: false };
       break;
     case 'source-allowed':
@@ -81,12 +88,24 @@ export function nextLiquidLevelState(state: LiquidLevelState, action: LiquidLeve
       next = { ...next, overloaded: true, contactor: false };
       break;
     case 'reset':
+      if (!state.overloaded) return state;
       next = { ...next, overloaded: false, contactor: false };
       break;
     case 'release':
       break;
   }
   const derived = withOutputs(next);
-  const observed = JSON.stringify({ ...state, tested: [] }) !== JSON.stringify({ ...derived, tested: [] });
-  return remember(derived, action, observed && action !== 'release');
+  const observed: Partial<Record<LiquidLevelAction, boolean>> = {
+    start: !state.motor && derived.motor,
+    stop: state.motor && !derived.motor,
+    automatic: derived.mode === 'automatic',
+    'tank-low': derived.mode === 'automatic' && !state.motor && derived.motor,
+    'tank-high': derived.mode === 'automatic' && state.motor && !derived.motor,
+    'source-dry': state.mode === 'automatic' && state.motor && !derived.motor && derived.alarm,
+    silence: state.tested.includes('source-dry') && state.alarm && !derived.alarm,
+    trip: state.motor && !derived.motor && derived.overloaded,
+    reset: state.tested.includes('trip') && state.overloaded && !derived.overloaded,
+  };
+  if (observed[action] && !state.tested.includes(action)) derived.tested.push(action);
+  return derived;
 }

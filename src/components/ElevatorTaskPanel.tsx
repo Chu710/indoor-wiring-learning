@@ -69,7 +69,7 @@ export function ElevatorTaskPanel(props: Props) {
       <button disabled={!ready || props.state.moving !== 'down'} onClick={() => props.onAction('arrive1')}>觸發一樓限位 LS1</button>
       <button disabled={!ready || props.state.emergency} onClick={() => props.onAction('ems')}>按下緊急停止 EMS</button>
       <button disabled={!ready || !props.state.emergency} onClick={() => props.onAction('clear-ems')}>釋放 EMS</button>
-      <button disabled={!ready || props.state.overload} onClick={() => props.onAction('trip')}>模擬過載</button>
+      <button disabled={!ready || !props.state.powered || props.state.overload} onClick={() => props.onAction('trip')}>模擬過載</button>
       <button disabled={!ready || !props.state.overload} onClick={() => props.onAction('reset-overload')}>積熱電驛復歸</button>
       <button disabled={!ready} onClick={() => props.onAction('power-toggle')}>{props.state.powered ? '模擬斷電' : '恢復控制電源'}</button>
     </div>

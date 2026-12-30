@@ -10,7 +10,8 @@ function functionalRule(question: WiringQuestion, net: string[]) {
 export function validatePracticalWiring(question: WiringQuestion, wires: Wire[], referenceNets = question.referenceNets): Diagnostic[] {
   const nets = getConnectedNets(question, wires);
   const group = new Map([...nets.flatMap((net, index) => [...net].map((id): [string, number] => [id, index]))]);
-  const expected = new Map(referenceNets.flatMap((net, index) => net.map((id): [string, number] => [id, index])));
+  // Even in a single stage a bridge into a different net is a wiring error.
+  const expected = new Map(question.referenceNets.flatMap((net, index) => net.map((id): [string, number] => [id, index])));
   const earthPins = new Set(question.referenceNets.find((net) => net.includes('earth.PE')) ?? ['earth.PE']);
   const result: Diagnostic[] = [];
 
@@ -26,6 +27,11 @@ export function validatePracticalWiring(question: WiringQuestion, wires: Wire[],
   }
 
   for (const wire of wires) {
+    if (wire.from === wire.to || !expected.has(wire.from) || !expected.has(wire.to)) {
+      result.push({ kind: 'structure', message: '接線包含未使用或無效的端子', area: '接線端子',
+        terminals: [wire.from, wire.to], guidance: '請移除這條線，並對照本題電路圖核對端子。' });
+      continue;
+    }
     const fromEarth = earthPins.has(wire.from);
     const toEarth = earthPins.has(wire.to);
     if (wire.color !== 'green' && fromEarth && toEarth) result.push({ kind: 'danger', message: '保護接地線請使用綠色', terminals: [wire.from, wire.to], area: '保護接地', guidance: '這個練習以綠色代表保護接地；請重新選線色並連接接地端子。' });

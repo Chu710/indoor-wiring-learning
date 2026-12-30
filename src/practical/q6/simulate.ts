@@ -5,6 +5,7 @@ export const requiredProximityChecks: ProximityCheck[] = ['cos-on', 'pc-start', 
 export interface ProximityState {
   cosOn: boolean;
   motorRunning: boolean;
+  stoppedByPulse: boolean;
   overload: boolean;
   indicators: { green: boolean; red: boolean; buzzer: boolean };
   panel: { powered: boolean; switchA: 1 | 2; switchB: 1 | 2; lightOn: boolean; pilotOn: boolean; socketOn: boolean };
@@ -12,7 +13,7 @@ export interface ProximityState {
 }
 
 export const initialProximityState: ProximityState = {
-  cosOn: false, motorRunning: false, overload: false,
+  cosOn: false, motorRunning: false, stoppedByPulse: false, overload: false,
   indicators: { green: true, red: false, buzzer: false },
   panel: { powered: false, switchA: 1, switchB: 1, lightOn: false, pilotOn: false, socketOn: false },
   tested: [],
@@ -34,13 +35,13 @@ export function nextProximityState(state: ProximityState, action: ProximityActio
   switch (action) {
     case 'cos-toggle':
       next = state.cosOn
-        ? { ...state, cosOn: false, motorRunning: false, tested: state.motorRunning ? mark(state.tested, 'cos-off') : state.tested }
+        ? { ...state, cosOn: false, motorRunning: false, stoppedByPulse: false, tested: state.motorRunning ? mark(state.tested, 'cos-off') : state.tested }
         : { ...state, cosOn: true, tested: mark(state.tested, 'cos-on') };
       break;
     case 'pc-pulse':
       if (state.cosOn && !state.overload) {
-        const check = state.motorRunning ? 'pc-stop' : state.tested.includes('pc-stop') ? 'pc-repeat' : 'pc-start';
-        next = { ...state, motorRunning: !state.motorRunning, tested: mark(state.tested, check) };
+        const check = state.motorRunning ? 'pc-stop' : state.stoppedByPulse ? 'pc-repeat' : 'pc-start';
+        next = { ...state, motorRunning: !state.motorRunning, stoppedByPulse: state.motorRunning, tested: mark(state.tested, check) };
       }
       break;
     case 'trip':

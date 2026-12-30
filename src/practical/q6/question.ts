@@ -88,7 +88,12 @@ export const b11Question6: PracticalQuestion = {
     ['tb2.4', 'tb3.4'],
   ],
   fixedConnections: [],
-  dangerPairs: [['supply.A', 'supply.B'], ['supply.A', 'supply.N'], ['supply.B', 'supply.N'], ['earth.PE', 'supply.A'], ['earth.PE', 'supply.B'], ['earth.PE', 'supply.N']],
+  dangerPairs: [
+    ['supply.A', 'supply.B'], ['supply.A', 'supply.N'], ['supply.B', 'supply.N'],
+    ['earth.PE', 'supply.A'], ['earth.PE', 'supply.B'], ['earth.PE', 'supply.N'],
+    ['nfb.T1', 'nfb.T2'], ['panel-main.T', 'panel-main.TN'],
+    ['earth.PE', 'nfb.T1'], ['earth.PE', 'nfb.T2'], ['mc.A2', 'fuse-b.T'],
+  ],
   segments: [
     { id: 'supply', title: '第一段：電源與保護', description: 'NFB、控制保險絲及積熱電驛。', netIndexes: [0, 1, 2, 3, 4, 6, 7] },
     { id: 'sensor', title: '第二段：切換與近接開關', description: 'COS、PC 與 TB4 近接開關端子台。', netIndexes: [5, 8, 9] },

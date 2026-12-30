@@ -46,7 +46,9 @@ export function nextAlternatingState(state: AlternatingState, action: Alternatin
     case 'trip2': {
       if (next.running === null) break;
       const first = action === 'trip1';
-      next = { ...next, running: null, overload1: first || next.overload1, overload2: !first || next.overload2, tested: mark(next.tested, action) };
+      const matchingMotor = next.running === (first ? 'M1' : 'M2');
+      next = { ...next, running: null, overload1: first || next.overload1, overload2: !first || next.overload2,
+        tested: matchingMotor ? mark(next.tested, action) : next.tested };
       break;
     }
     case 'reset1':

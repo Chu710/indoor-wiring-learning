@@ -150,7 +150,10 @@ describe('B11 practice screen', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '檢查圖面接線' }));
     expect(screen.getByText('與內建圖面接線一致')).toBeTruthy();
+    expect(screen.getByText('R1：滅　R2：滅　G：亮', { normalizer: s => s })).toBeTruthy();
     for (const name of ['正轉', '測試互鎖', '停止', '反轉', '過載跳脫']) fireEvent.click(screen.getByRole('button', { name }));
+    expect(loadQuestionRecords(window.localStorage, 'b11-q2-internal-wireway-v5')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', {name: '復歸'}));
     expect(screen.getByText('圖面練習完成')).toBeTruthy();
     expect(loadQuestionRecords(window.localStorage, 'b11-q2-internal-wireway-v5')).toHaveLength(1);
   });
