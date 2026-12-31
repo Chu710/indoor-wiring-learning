@@ -8,14 +8,7 @@ import { createErrorEventsCsv, createResultsCsv, downloadErrorEventsCsv, downloa
 import { recommendExam, recommendPractical, recommendTheory, type LearningRecommendation } from '../results/recommend';
 import { LearningAgent } from './LearningAgent';
 
-const questionNames = {
-  'b11-q1-liquid-level': '第一題｜液位控制',
-  'b11-q2-internal-wireway-v5': '第二題｜馬達正反轉',
-  'b11-q3-motor-fault-alarm': '第三題｜故障警報',
-  'b11-q4-alternating-motors': '第四題｜自動交替',
-  'b11-q5-elevator': '第五題｜簡易昇降機',
-  'b11-q6-proximity-alternating': '第六題｜近接開關交替啟停',
-} as const;
+import { questionNames, questionIds } from '../practical/titles';
 
 const aiEndpoint = import.meta.env.VITE_PUBLIC_AI_ENDPOINT?.trim() || (import.meta.env.DEV
   ? 'http://127.0.0.1:8787/explain'
@@ -49,13 +42,10 @@ export function ResultsDashboard({ cloudAccount = false, onOpenPractical, onOpen
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null);
   const theory = storage ? loadTheoryResults(storage) : [];
   const exams = storage ? loadExamResults(storage) : [];
-  const first = storage ? loadQuestionRecords(storage, 'b11-q1-liquid-level') : [];
-  const second = storage ? loadQuestionRecords(storage, 'b11-q2-internal-wireway-v5') : [];
-  const third = storage ? loadQuestionRecords(storage, 'b11-q3-motor-fault-alarm') : [];
-  const fourth = storage ? loadQuestionRecords(storage, 'b11-q4-alternating-motors') : [];
-  const fifth = storage ? loadQuestionRecords(storage, 'b11-q5-elevator') : [];
-  const sixth = storage ? loadQuestionRecords(storage, 'b11-q6-proximity-alternating') : [];
-  const practical = [...first, ...second, ...third, ...fourth, ...fifth, ...sixth].sort((a, b) => b.completedAt - a.completedAt);
+  const exercises = questionIds.map(id => ({
+    id, records: storage ? loadQuestionRecords(storage, id) : [],
+  }));
+  const practical = exercises.flatMap(item => item.records).sort((a, b) => b.completedAt - a.completedAt);
   const bestTheory = theory.length ? Math.max(...theory.map((item) => item.score)) : null;
   const bestExam = exams.length ? Math.max(...exams.map((item) => item.score)) : null;
   const passedExams = exams.filter((item) => item.correct >= 48).length;
@@ -116,36 +106,11 @@ export function ResultsDashboard({ cloudAccount = false, onOpenPractical, onOpen
         <strong>{bestExam === null ? '尚未完成' : `最高 ${bestExam} 分｜及格 ${passedExams} 次`}</strong>
         <small>完成 {exams.length} 次</small>
       </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第一題｜液位控制</h3>
-        <strong>{practicalSummary(first)}</strong>
+      {exercises.map(({ id, records }) => <article className="result-summary-card" key={id}>
+        <span>術科</span><h3>{questionNames[id]}</h3>
+        <strong>{practicalSummary(records)}</strong>
         <small>依完成紀錄計算最快時間</small>
-      </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第二題｜馬達正反轉</h3>
-        <strong>{practicalSummary(second)}</strong>
-        <small>依完成紀錄計算最快時間</small>
-      </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第三題｜故障警報</h3>
-        <strong>{practicalSummary(third)}</strong>
-        <small>依完成紀錄計算最快時間</small>
-      </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第四題｜自動交替</h3>
-        <strong>{practicalSummary(fourth)}</strong>
-        <small>依完成紀錄計算最快時間</small>
-      </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第五題｜簡易昇降機</h3>
-        <strong>{practicalSummary(fifth)}</strong>
-        <small>依完成紀錄計算最快時間</small>
-      </article>
-      <article className="result-summary-card">
-        <span>術科</span><h3>第六題｜近接開關交替啟停</h3>
-        <strong>{practicalSummary(sixth)}</strong>
-        <small>依完成紀錄計算最快時間</small>
-      </article>
+      </article>)}
     </div>
 
     <LearningAgent storage={storage} endpoint={agentEndpoint} onOpenPractical={onOpenPractical} onOpenTheory={onOpenTheory} onOpenExam={onOpenExam} />

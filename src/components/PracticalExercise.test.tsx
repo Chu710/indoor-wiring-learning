@@ -156,4 +156,20 @@ describe('多題術科練習', () => {
     expect(screen.getByText('教學練習完成')).toBeTruthy();
     expect(loadQuestionRecords(window.localStorage, 'b11-q6-proximity-alternating')).toHaveLength(1);
   }, 15_000);
+  it('第七題須依序完成供電、停電切換、復電和屋內分路，並只記錄一次', () => {
+    render(<PracticalExercise questionId="b11-q7-power-transfer" />);
+    expect(screen.getByRole('img', { name: '第七題官方器具位置圖' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '合上 NFB1' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '載入教學參考接線（測試用）' }));
+    fireEvent.click(screen.getByRole('button', { name: '檢查教學接線' }));
+    expect(screen.getByText('與內建教學接線一致')).toBeTruthy();
+    for (const name of [
+      '合上 NFB1', '合上 NFB2', '模擬延時到時',
+      '模擬常用停電', '模擬延時到時', '恢復常用電源', '模擬延時到時',
+      '三路開關 1', '三路開關 2', '測試專用插座',
+    ]) fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByText('教學練習完成')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '測試專用插座' }));
+    expect(loadQuestionRecords(window.localStorage, 'b11-q7-power-transfer')).toHaveLength(1);
+  }, 20_000);
 });

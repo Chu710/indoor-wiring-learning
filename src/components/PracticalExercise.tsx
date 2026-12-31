@@ -1,21 +1,21 @@
+import { TransferTaskPanel } from './TransferTaskPanel';
+import { requiredTransferChecks } from '../practical/q7/simulate';
 import { PracticalQuestionNav } from './PracticalQuestionNav';
 import { useWireHistory } from './useWireHistory';
 import { WiringModes } from './WiringModes';
 import { useEffect, useMemo, useState } from 'react';
 import { getBrowserStorage } from '../b11/session';
 import { publicAssetPath } from '../config/publicAssetPath';
-import { motorChecks, type MotorAction } from '../b11/simulate';
+import { motorChecks } from '../b11/simulate';
 import { getPracticalQuestion } from '../practical/questions';
 import {
   appendQuestionRecord, clearQuestionDraft, draftKey, loadQuestionDraft,
   loadQuestionRecords, saveQuestionDraft, type PracticeErrorEvent,
 } from '../practical/session';
-import { initialPracticalSimulation, nextPracticalSimulation } from '../practical/simulation';
-import { liquidChecks, type LiquidLevelAction } from '../practical/q1/simulate';
-import type { FaultAlarmAction } from '../practical/q3/simulate';
-import type { AlternatingAction } from '../practical/q4/simulate';
-import { requiredElevatorChecks, type ElevatorAction } from '../practical/q5/simulate';
-import { requiredProximityChecks, type ProximityAction } from '../practical/q6/simulate';
+import { initialPracticalSimulation, nextPracticalSimulation, type PracticalSimulationAction } from '../practical/simulation';
+import { liquidChecks } from '../practical/q1/simulate';
+import { requiredElevatorChecks } from '../practical/q5/simulate';
+import { requiredProximityChecks } from '../practical/q6/simulate';
 import type { Diagnostic, PracticalQuestion, PracticalQuestionId, Wire, WireColor } from '../practical/types';
 import { validatePracticalWiring } from '../practical/validate';
 import { LiquidLevelTaskPanel } from './LiquidLevelTaskPanel';
@@ -120,6 +120,8 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
           ? ['start', 'alternate-to-M2', 'alternate-to-M1', 'stop', 'trip1', 'trip2', 'reset1', 'reset2', 'panel-power', 'switch-a', 'switch-b', 'check-socket']
         : simulation.kind === 'elevator'
           ? requiredElevatorChecks
+        : simulation.kind === 'power-transfer'
+          ? requiredTransferChecks
         : simulation.kind === 'proximity-alternating'
           ? requiredProximityChecks
         : motorChecks.map(([action]) => action);
@@ -180,7 +182,7 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
     const referenceWires = sequence(question).map(wire => ({ ...wire, id: 'reference-' + wire.to, createdAt: Date.now() }));
     setWires(referenceWires); setAnswerVisible(true);
   };
-  const runAction = (action: MotorAction | LiquidLevelAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction) => setSimulation((state) => nextPracticalSimulation(state, action, question, wires));
+  const runAction = (action: PracticalSimulationAction) => setSimulation((state) => nextPracticalSimulation(state, action, question, wires));
 
   const panelProps = {
     diagnostics, checked, segmentChecked, hintLevel, color, answerVisible, segment,
@@ -210,19 +212,36 @@ export function PracticalExercise({ questionId, onQuestionChange }: { questionId
           ? <AlternatingTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
         : simulation.kind === 'elevator'
           ? <ElevatorTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
+        : simulation.kind === 'power-transfer'
+          ? <TransferTaskPanel {...panelProps} state={simulation.state} onAction={runAction} />
         : simulation.kind === 'proximity-alternating'
           ? <ProximityTaskPanel {...panelProps} state={simulation.state} onAction={(action) => runAction(action)} />
         : <TaskPanel {...panelProps} motor={simulation.state} onMotorAction={(action) => runAction(action)} />}
     </div>
     <div className="practice-footer" role="status">檢查 {checkCount} 次 · 錯誤 {errorCounts.danger + errorCounts.structure + errorCounts.function} 次 · 提示 {hintCount} 次 · 已完成 {historyCount} 次{storageWarning && <strong>　草稿內容損壞或題號不符，已從空白練習開始；本機儲存也可能無法保留。</strong>}</div>
   </>;
+  const numeral = '一二三四五六七'[question.number - 1];
   return <>
     {onQuestionChange && <PracticalQuestionNav value={questionId} onChange={onQuestionChange}
       activeProgress={{ wires: completed ? 0 : wires.length, records: historyCount }} />}
     <div className="practical-summary" aria-label="術科練習資訊">
       <strong>{question.title}</strong><span>{question.number >= 4 ? (completed ? '教學練習完成' : '教學練習中') : (completed ? '圖面練習完成' : '圖面練習中')}</span><time>{Math.floor(elapsed / 60).toString().padStart(2, '0')}:{(elapsed % 60).toString().padStart(2, '0')}</time>
     </div>
-    <details className="official-schematic"><summary>查看官方 B11 第{({ 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' } as const)[question.number]}題電路圖</summary><p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p><img src={question.schematic.src} alt={question.schematic.alt} />{question.number >= 4 && <><p>第{({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {({ 4: '41', 5: '52', 6: '63' } as const)[question.number as 4 | 5 | 6]}。</p><img src={publicAssetPath(import.meta.env.BASE_URL, ({ 4: 'b11-q4-official-layout.png', 5: 'b11-q5-official-layout.png', 6: 'b11-q6-official-layout.png' } as const)[question.number as 4 | 5 | 6])} alt={`第${({ 4: '四', 5: '五', 6: '六' } as const)[question.number as 4 | 5 | 6]}題官方屋內線路與電機控制裝置工作圖`} /></>}</details>
+    <details className="official-schematic">
+      <summary>查看官方 B11 第{numeral}題電路圖</summary>
+      <p>來源：{question.schematic.sourceLabel}。端子號為圖面教學標示，實體配線仍須核對器材與指導教師。</p>
+      <img src={question.schematic.src} alt={question.schematic.alt} />
+      {question.number >= 4 && <>
+        <p>第{numeral}題附圖（一）：屋內線路與電機控制裝置工作圖，印刷頁 {[41,52,63,74][question.number - 4]}。</p>
+        <img src={publicAssetPath(import.meta.env.BASE_URL, 'b11-q' + question.number + '-official-layout.png')} alt={`第${numeral}題官方屋內線路與電機控制裝置工作圖`} />
+      </>}
+      {question.number === 7 && <>
+        <p>第七題單線圖，印刷頁 73。對照兩路電源、切換裝置及屋內分路。</p>
+        <img loading="lazy" src={publicAssetPath(import.meta.env.BASE_URL, 'b11-q7-official-single.png')} alt="第七題官方單線圖" />
+        <p>第七題附圖（三）器具位置圖，印刷頁 76。練習畫面依操作空間簡化配置，分電盤內部以成對端子表示。</p>
+        <img loading="lazy" src={publicAssetPath(import.meta.env.BASE_URL, 'b11-q7-official-positions.png')} alt="第七題官方器具位置圖" />
+      </>}
+    </details>
     <WiringModes controls={controls} question={visibleQuestion} wires={wires} onAddWire={addWire} onRemoveWire={removeWire} onGuide={() => setHintCount(count => count + 1)}>{board}</WiringModes>
   </>;
 }

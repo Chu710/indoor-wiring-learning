@@ -4,10 +4,7 @@ import { practicalQuestions } from '../practical/questions';
 import { loadQuestionDraft, loadQuestionRecords } from '../practical/session';
 import type { PracticalQuestionId } from '../practical/types';
 
-const titles = {
-  1: '第一題｜液位控制', 2: '第二題｜馬達正反轉', 3: '第三題｜故障警報',
-  4: '第四題｜自動交替', 5: '第五題｜簡易昇降機', 6: '第六題｜近接開關交替啟停',
-};
+import { questionNames } from '../practical/titles';
 
 interface Props {
   value: PracticalQuestionId;
@@ -18,8 +15,8 @@ interface Props {
 export function PracticalQuestionNav({ value, onChange, activeProgress }: Props) {
   const saved = useMemo(() => {
     const storage = getBrowserStorage(() => window.localStorage);
-    return practicalQuestions.map(({id, number}) => ({
-      id, title: titles[number],
+    return practicalQuestions.map(({id}) => ({
+      id, title: questionNames[id],
       wires: storage ? loadQuestionDraft(storage, id)?.wires.length ?? 0 : 0,
       records: storage ? loadQuestionRecords(storage, id).length : 0,
     }));

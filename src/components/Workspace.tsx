@@ -309,6 +309,10 @@ export function Workspace({ demo = false, checkFeedback, issues, history, showTe
         {verticalDucts.map((center) => <rect data-fixed-wireway="vertical" key={`v-${center}`} x={center - 14} y="77" width="28" height={layout.bottom - 84} rx="3" fill="url(#slot-vertical)" />)}
       </svg>
       <svg className="wire-layer" viewBox={`0 0 1380 ${stageHeight}`} aria-label="電線">
+        {question.fixedConnections.map(([from, to], lane) => {
+          const path = pathBetween(from, to, lane);
+          return path && <path key={from} d={path} fill="none" stroke="#455469" strokeDasharray="6 4" strokeWidth="2.5" pointerEvents="none" />;
+        })}
         {answerVisible && <g aria-label="參考接線圖層" className="reference-wires">{question.referenceNets[referenceNetIndex].slice(1).map((id) => {
           const path = pathBetween(question.referenceNets[referenceNetIndex][0], id, referenceNetIndex);
           return path ? <path key={`${referenceNetIndex}-${id}`} d={path} fill="none" stroke="#61d8ed" strokeWidth="2" strokeDasharray="5 5" /> : null;

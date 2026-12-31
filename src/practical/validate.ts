@@ -16,7 +16,19 @@ export function validatePracticalWiring(question: WiringQuestion, wires: Wire[],
   const result: Diagnostic[] = [];
 
   for (const [a, b] of question.dangerPairs) {
-    if (group.get(a) !== group.get(b)) continue;
+    if (!group.has(a) || group.get(a) !== group.get(b)) continue;
+    if (question.id === 'b11-q7-power-transfer' && (
+      (a.startsWith('supply.') && b.startsWith('standby.')) || (a.startsWith('nfb.') && b.startsWith('nfb2.'))
+    )) {
+      result.push({ kind: 'danger', message: '常用與備用電源誤接在一起，禁止通電', area: '兩路電源',
+        terminals: [a,b], guidance: '請對照附圖（二）移除兩路電源進線之間的跨接，核對 MC1 和 MC2 的電源側與負載側。' });
+      continue;
+    }
+    if (question.id === 'b11-q7-power-transfer' && /\.NC(21|22)$/.test(b)) {
+      result.push({ kind: 'danger', message: '電源切換互鎖被旁路，禁止通電', area: '電氣互鎖',
+        terminals: [a,b], guidance: '請對照附圖（二）核對 MC1、MC2 與 X 的常閉接點，移除跨接線。' });
+      continue;
+    }
     const overloadBypass = /^(thry\.|mc\.A2$|fuse-b\.T$)/.test(a) || /^(thry\.|mc\.A2$|fuse-b\.T$)/.test(b);
     result.push({
       kind: 'danger',

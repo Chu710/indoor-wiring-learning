@@ -25,6 +25,12 @@ const layouts: Partial<Record<PracticalQuestion['number'], string[][]>> = {
     ['u-kr','d-kr','earth','','panel-main','socket-breaker','light-breaker','panel-earth'],
     ['tb8','tb1','','','tb4','tb7'],
   ],
+  7: [
+    ['supply','nfb','standby','nfb2', 'lamp-w1','lamp-r','lamp-w2','tb3'],
+    ['mc1','mc2','tr1','tr2', 'panel-main','socket-breaker','light-breaker','panel-earth'],
+    ['df1','df2','df3','df4','box','emt'],
+    ['relay-x','earth','','tb2'],
+  ],
   6: [
     ['supply','nfb','fuse-a','fuse-b', 'buzzer','lamp-r','lamp-g'],
     ['mc','thry','x1','x2', 'cos'],
@@ -39,6 +45,7 @@ const outlets: Partial<Record<PracticalQuestion['number'], Record<string, number
   3: { motor:203 },
   4: { motor1:123, motor2:443, socket:813, 'switch-a':973, 'switch-b':1133, light:1293 },
   5: { motor:123, ls1:283, ls2:443, socket:813, 'switch-a':973, 'switch-b':1133, light:1293 },
+  7: { 'switch-a':203, light:523, 'switch-b':893, socket:1213 },
   6: { motor:123, pc:443, socket:813, 'switch-a':973, 'switch-b':1133, light:1293 },
 };
 

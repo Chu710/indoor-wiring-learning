@@ -22,7 +22,7 @@ export function DeviceGraphic({ part }: { part: Part }) {
       drawing = <><rect x="13" y="13" width="74" height="54" rx="6" fill={dark} stroke="#84959e" strokeWidth="3" /><circle cx="50" cy="40" r="23" fill="#aab8bd" /><circle cx="50" cy="40" r="17" fill={part.id === 'stop' || part.id === 'pb2' || part.id === 'pb3' ? '#d44343' : '#30a779'} stroke="#eff5f3" strokeWidth="3" /></>;
       break;
     case 'lamp':
-      drawing = <><rect x="29" y="36" width="42" height="29" rx="3" fill={dark} /><circle cx="50" cy="35" r="24" fill="#bdcbd0" /><circle cx="50" cy="35" r="18" fill={part.id === 'lamp-g' ? '#40b676' : part.id === 'light' ? '#fff1bf' : '#dc4949'} stroke="#fff" strokeWidth="3" /></>;
+      drawing = <><rect x="29" y="36" width="42" height="29" rx="3" fill={dark} /><circle cx="50" cy="35" r="24" fill="#bdcbd0" /><circle cx="50" cy="35" r="18" fill={part.id === 'lamp-g' ? '#40b676' : part.id.startsWith('lamp-w') ? '#f8fcff' : part.id === 'light' ? '#fff1bf' : '#dc4949'} stroke="#fff" strokeWidth="3" /></>;
       break;
     case 'motor':
       drawing = <><rect x="11" y="28" width="77" height="37" rx="8" fill="#6d8996" stroke="#c5d4dc" strokeWidth="3" /><circle cx="49" cy="40" r="29" fill="#879eaa" stroke="#dbe5e8" strokeWidth="3" /><circle cx="49" cy="40" r="14" fill="#344d59" /><circle cx="49" cy="40" r="5" fill="#dce5e8" />{[23, 32, 66, 75].map((x) => <path key={x} d={`M ${x} 17 L ${x} 64`} stroke="#4b6875" strokeWidth="3" />)}</>;

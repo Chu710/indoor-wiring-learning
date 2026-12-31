@@ -1,3 +1,5 @@
+import { initialTransferState, nextTransferState, type TransferAction, type TransferState } from './q7/simulate';
+import { validatePracticalWiring } from './validate';
 import { nextWiredMotorState } from '../b11/circuit';
 import { initialMotorState, type MotorAction, type MotorState } from '../b11/simulate';
 import { nextWiredLiquidLevelState } from './q1/circuit';
@@ -13,15 +15,17 @@ import { initialProximityState, type ProximityAction, type ProximityState } from
 import type { PracticalQuestion, Wire } from './types';
 
 export type PracticalSimulation =
+  | { kind: 'power-transfer'; state: TransferState }
   | { kind: 'liquid-level'; state: LiquidLevelState }
   | { kind: 'reverse-motor'; state: MotorState }
   | { kind: 'fault-alarm'; state: FaultAlarmState }
   | { kind: 'alternating-motors'; state: AlternatingState }
   | { kind: 'elevator'; state: ElevatorState }
   | { kind: 'proximity-alternating'; state: ProximityState };
-export type PracticalSimulationAction = LiquidLevelAction | MotorAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction;
+export type PracticalSimulationAction = LiquidLevelAction | MotorAction | FaultAlarmAction | AlternatingAction | ElevatorAction | ProximityAction | TransferAction;
 
 export function initialPracticalSimulation(question: PracticalQuestion): PracticalSimulation {
+  if (question.simulatorKind === 'power-transfer') return { kind: 'power-transfer', state: initialTransferState };
   if (question.simulatorKind === 'liquid-level') return { kind: 'liquid-level', state: initialLiquidLevelState };
   if (question.simulatorKind === 'fault-alarm') return { kind: 'fault-alarm', state: initialFaultAlarmState };
   if (question.simulatorKind === 'alternating-motors') return { kind: 'alternating-motors', state: initialAlternatingState };
@@ -31,6 +35,10 @@ export function initialPracticalSimulation(question: PracticalQuestion): Practic
 }
 
 export function nextPracticalSimulation(simulation: PracticalSimulation, action: PracticalSimulationAction, question: PracticalQuestion, wires: Wire[]): PracticalSimulation {
+  if (simulation.kind === 'power-transfer' && question.simulatorKind === 'power-transfer') {
+    if (validatePracticalWiring(question, wires).length) return initialPracticalSimulation(question);
+    return { kind: 'power-transfer', state: nextTransferState(simulation.state, action as TransferAction) };
+  }
   if (simulation.kind === 'liquid-level' && question.simulatorKind === 'liquid-level') {
     return { kind: 'liquid-level', state: nextWiredLiquidLevelState(simulation.state, action as LiquidLevelAction, question, wires) };
   }

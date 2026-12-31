@@ -51,8 +51,8 @@ export interface WiringSegment {
   netIndexes: number[];
 }
 
-export type PracticalQuestionId = 'b11-q1-liquid-level' | 'b11-q2-internal-wireway-v5' | 'b11-q3-motor-fault-alarm' | 'b11-q4-alternating-motors' | 'b11-q5-elevator' | 'b11-q6-proximity-alternating';
-export type SimulatorKind = 'liquid-level' | 'reverse-motor' | 'fault-alarm' | 'alternating-motors' | 'elevator' | 'proximity-alternating';
+export type PracticalQuestionId = 'b11-q1-liquid-level' | 'b11-q2-internal-wireway-v5' | 'b11-q3-motor-fault-alarm' | 'b11-q4-alternating-motors' | 'b11-q5-elevator' | 'b11-q6-proximity-alternating' | 'b11-q7-power-transfer';
+export type SimulatorKind = 'liquid-level' | 'reverse-motor' | 'fault-alarm' | 'alternating-motors' | 'elevator' | 'proximity-alternating' | 'power-transfer';
 
 export interface FunctionalRule {
   id: string;
@@ -64,7 +64,7 @@ export interface FunctionalRule {
 
 export interface PracticalQuestion extends WiringQuestion {
   id: PracticalQuestionId;
-  number: 1 | 2 | 3 | 4 | 5 | 6;
+  number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   available: boolean;
   simulatorKind: SimulatorKind;
   schematic: { src: string; alt: string; sourceLabel: string };

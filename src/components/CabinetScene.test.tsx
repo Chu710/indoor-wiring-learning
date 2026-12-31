@@ -56,7 +56,12 @@ it.each(practicalQuestions)('renders the matching cabinet and wires for every vi
 it.each(practicalQuestions.filter(q => q.number !== 2))('uses the drawn conduit in both directions on question $number', base => {
   const q = positionedQuestion(base);
   const {pipes} = cabinetGeometry(q);
-  expect([...pipes.values()].filter(p => p.metal && p.id.startsWith('motor'))).toHaveLength(q.number === 4 ? 2 : 1);
+  if (q.number === 7) {
+    expect([...pipes.keys()].sort()).toEqual(['light','socket','switch-a','switch-b']);
+    expect(pipes.get('socket')?.metal).toBe(true);
+  } else {
+    expect([...pipes.values()].filter(p => p.metal && p.id.startsWith('motor'))).toHaveLength(q.number === 4 ? 2 : 1);
+  }
   const wires = sequence(q);
   for (const reverse of [false,true]) {
     const drawn = reverse ? wires.map(w => ({...w,from:w.to,to:w.from})) : wires;
